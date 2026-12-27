@@ -1,52 +1,38 @@
-# GlassVPN — iPhone Liquid Glass OpenVPN (.ovpn) App
+# GlassVPN — iPhone Liquid Glass OpenVPN (.ovpn) App + Live Admin Panel
 
-Modern Android VPN client built with **Kotlin + Jetpack Compose (Material 3)** featuring an **iPhone Liquid Glass** UI theme, **premium animated splash screen**, full **`.ovpn` config parser & importer**, and **Google AdMob test ad slots + Rewarded Ad Boost system**.
+Modern **Kotlin + Jetpack Compose (Material 3)** Android OpenVPN client powered by **live VPN Gate servers**, manual **`.ovpn` import**, **iPhone Liquid Glass UI + cinematic splash screen**, **Google AdMob + UMP Consent + Rewarded Ad-Free Boost**, and a **live FREE Admin Panel on Google Cloud Run**.
 
-## Features
+## Live Links
+- **Live Admin Panel:** https://glassvpn-admin-214682752216.asia-east1.run.app *(Sign in with authorized admin Google account)*
+- **Latest Debug APK (v1.1.0):** `releases/GlassVPN-v1.1.0-debug.apk`
+- **Privacy Policy template (GitHub Pages ready):** `docs/privacy-policy.html`
+- **AdMob verification template:** `docs/app-ads.txt`
+- **Interactive UI Preview:** `preview/index.html`
+- **Google Play Release Steps:** [PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md)
 
-- **Cinematic Liquid Glass Splash Screen** (`SplashScreen.kt`)
-  - Dual expanding sonar pulse rings
-  - Elastic frosted glass shield badge with diagonal specular sheen sweep
-  - Animated vector stroke draw (`PathMeasure`) for shield outline & checkmark
-  - Letter-spacing reveal & gradient progress bar (plus **Replay Splash** in Settings)
-- **iPhone Liquid Glass UI** (`GlassTheme.kt`, `GlassComponents.kt`)
-  - Animated multi-orb aurora mesh backdrop shifting smoothly on `Idle` / `Connecting` / `Connected`
-  - Frosted translucent glass cards with specular hairline borders & sweeping card sheen
-  - Tactile spring-animated connect orb with rotating iridescent gradient ring
-  - Floating glass bottom navigation pill with spring-sliding active indicator
-  - Dark & Light Glass wallpaper toggle
-- **`.ovpn` File Support** (`OvpnParser.kt`, `OvpnProfileStore.kt`)
-  - Android SAF file picker (`.ovpn`) + Paste `.ovpn` modal + direct `ACTION_VIEW` support
-  - Extracts `remote`, `port`, `proto`, `dev`, `cipher` / `data-ciphers`, `auth`, `auth-user-pass`, `redirect-gateway`
-  - Detects embedded `<ca>`, `<cert>`, `<key>`, `<tls-auth>`, `<tls-crypt>` blocks
-  - Built-in Config Inspector dialog & private `filesDir` persistence
-- **AdMob Test Ads & Rewarded Boost System** (`AdMobManager.kt`, `AdSlots.kt`)
-  - Official Google AdMob **Test IDs** pre-configured:
-    - App ID: `ca-app-pub-3940256099942544~3347511713`
-    - Banner: `ca-app-pub-3940256099942544/6300978111`
-    - Interstitial: `ca-app-pub-3940256099942544/1033173712`
-    - Rewarded: `ca-app-pub-3940256099942544/5224354917`
-  - **Rewarded Boost**: watching a test rewarded ad grants **+30 min Ad-Free Boost** (persisted via `SharedPreferences`) and automatically hides banner ads & disconnect interstitials while active.
-  - **Interstitial**: preloaded with 60s cooldown, shown on disconnect (when Boost isn't active) or manually via Settings -> **Test Interstitial**.
+## What's New in v1.1.0
+- **Live VPN Gate Integration** (`VpnGateParser.kt`, `VpnGateRepository.kt`)
+  - Fetches live free OpenVPN (`.ovpn`) servers from `https://www.vpngate.net/api/iphone/`
+  - Automatic fallback to hourly HTTPS snapshot mirror + offline local cache
+  - Search by country/host/IP, filter chips (`All`, `Fastest`, `Low Ping`, `VPN Gate`, `My .ovpn`), dynamic country chips, and 1-tap **Fastest Server** auto-pick
+- **1-Tap Real OpenVPN Handoff** (`IcsOpenVpnBridge.kt`)
+  - Exports any VPN Gate or custom `.ovpn` file securely via `FileProvider` directly into **OpenVPN for Android (`de.blinkt.openvpn`)** (with Play Store install shortcut if not installed)
+- **Live Admin Panel Sync** (`RemoteConfigClient.kt`)
+  - Reads live config from `/api/public/config` (AdMob toggles, live unit IDs, Rewarded boost minutes, Privacy Policy URL, App Notice banner)
+  - Reads admin-published `.ovpn` servers from `/api/public/servers`
+- **Play Store Readiness**
+  - Google **UMP Consent SDK** (`ConsentManager.kt`) for EEA/UK/Switzerland AdMob compliance
+  - `local.properties` injection for production AdMob IDs & release keystore signing
+  - `isMinifyEnabled = true` + `isShrinkResources = true` for release builds
+  - `PUBLISH_CHECKLIST.md`, `docs/privacy-policy.html`, and `docs/app-ads.txt`
 
-## Real OpenVPN Tunnel Integration
+## Admin Panel Features (Cloud Run Starter Tier)
+- Google Sign-In admin authentication (single verified admin email)
+- **Ads Control**: Toggle Banner / Interstitial / Rewarded ON/OFF, swap Test/Live AdMob IDs, set Reward Boost minutes & cooldown
+- **`.ovpn` Server Manager**: Upload `.ovpn` files, paste configs, or **fetch live VPN Gate servers** to **download `.ovpn` or publish straight to the Android app**
+- **App Settings**: Edit Privacy Policy URL, Support Email, App Notice Banner, Maintenance Mode, and Minimum App Version Code
 
-This project includes `GlassVpnService` (foreground `VpnService` with `specialUse` FGS type, Android 13+ notification permission, and Disconnect action) and `IcsOpenVpnBridge` (connects via external intent to the open-source **OpenVPN for Android** `de.blinkt.openvpn` app when installed).
-
-> Note: When OpenVPN for Android is not installed or when using sample placeholder profiles, GlassVPN runs in **UI Preview Simulator** mode so you can test the UI, splash, animations, `.ovpn` parser, and AdMob test ads safely.
-
-To embed an OpenVPN engine directly inside a single APK, integrate **OpenVPN3 / ics-openvpn** (GPLv2) or replace `IcsOpenVpnBridge` with your own audited engine.
-
-## Before Publishing to Google Play
-
-1. Replace test AdMob App ID in `app/src/main/AndroidManifest.xml` and test ad unit IDs in `app/src/main/java/com/glassvpn/ovpn/ads/AdMobManager.kt`.
-2. Bump Gradle/AGP to `Gradle 8.11.1+` / `AGP 8.9.1+` and set `compileSdk = 36`, `targetSdk = 36` (required by Google Play since August 31, 2026).
-3. Add your release signing keystore, privacy policy URL, and complete the Play Console **VPNService declaration** and **AdMob Data Safety** form.
-
-## Build & Test
-
+## Build Locally
 ```bash
 gradle testDebugUnitTest assembleDebug
 ```
-
-Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`

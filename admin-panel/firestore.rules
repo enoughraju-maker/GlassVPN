@@ -1,0 +1,146 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   app_config/{docId} (docId: 'default') -> adsEnabled: bool, bannerEnabled: bool, interstitialEnabled: bool,
+//     rewardedEnabled: bool, admobAppId/BannerId/InterstitialId/RewardedId: string (<= 120),
+//     rewardBoostMinutes: number (1..240), interstitialCooldownSec: number (0..3600),
+//     privacyPolicyUrl: string (http/https <= 2048), supportEmail: string (<= 320),
+//     appNotice: string (<= 600), maintenanceMode: bool, maintenanceMessage: string (<= 600),
+//     minVersionCode: number (>= 1), updatedBy: string (immutable on create=uid), updatedAt: string (<= 64).
+//   vpn_servers/{serverId} -> name, countryLong, countryShort, host, ipAddress (opt), port (1..65535),
+//     protocol ('UDP'|'TCP'), cipher (opt), authDigest (opt), pingMs (opt >= 0), speedBps (opt >= 0),
+//     source ('VPNGATE'|'CUSTOM'), enabled: bool, ovpnConfig: string (<= 120000),
+//     ownerId: string (immutable, == request.auth.uid on create), createdAt: string (immutable, <= 64).
+// Access Matrix:
+//   app_config/{docId} -> get/list/create/update/delete: single verified admin only (enoughraju@gmail.com).
+//   vpn_servers/{serverId} -> get/list/create/update/delete: single verified admin only (enoughraju@gmail.com).
+//   Public Android client reads go through verified Cloud Run backend routes (/api/public/config, /api/public/servers)
+//   using firebase-admin so Firestore remains strictly admin-only.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'enoughraju@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidUrlOrEmpty(url) {
+      return url is string && url.size() <= 2048
+        && (url == '' || url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isValidEmailOrEmpty(email) {
+      return email is string && email.size() <= 320
+        && (email == '' || email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$"));
+    }
+
+    function isValidAppConfig(data) {
+      return hasRequiredFields([
+          'adsEnabled', 'bannerEnabled', 'interstitialEnabled', 'rewardedEnabled',
+          'admobAppId', 'admobBannerId', 'admobInterstitialId', 'admobRewardedId',
+          'rewardBoostMinutes', 'interstitialCooldownSec', 'privacyPolicyUrl',
+          'supportEmail', 'appNotice', 'maintenanceMode', 'maintenanceMessage',
+          'minVersionCode', 'updatedBy', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields([
+          'adsEnabled', 'bannerEnabled', 'interstitialEnabled', 'rewardedEnabled',
+          'admobAppId', 'admobBannerId', 'admobInterstitialId', 'admobRewardedId',
+          'rewardBoostMinutes', 'interstitialCooldownSec', 'privacyPolicyUrl',
+          'supportEmail', 'appNotice', 'maintenanceMode', 'maintenanceMessage',
+          'minVersionCode', 'updatedBy', 'updatedAt'
+        ])
+        && data.adsEnabled is bool
+        && data.bannerEnabled is bool
+        && data.interstitialEnabled is bool
+        && data.rewardedEnabled is bool
+        && data.maintenanceMode is bool
+        && data.admobAppId is string && data.admobAppId.size() <= 120
+        && data.admobBannerId is string && data.admobBannerId.size() <= 120
+        && data.admobInterstitialId is string && data.admobInterstitialId.size() <= 120
+        && data.admobRewardedId is string && data.admobRewardedId.size() <= 120
+        && data.rewardBoostMinutes is number && data.rewardBoostMinutes >= 1 && data.rewardBoostMinutes <= 240
+        && data.interstitialCooldownSec is number && data.interstitialCooldownSec >= 0 && data.interstitialCooldownSec <= 3600
+        && isValidUrlOrEmpty(data.privacyPolicyUrl)
+        && isValidEmailOrEmpty(data.supportEmail)
+        && data.appNotice is string && data.appNotice.size() <= 600
+        && data.maintenanceMessage is string && data.maintenanceMessage.size() <= 600
+        && data.minVersionCode is number && data.minVersionCode >= 1 && data.minVersionCode <= 10000
+        && data.updatedBy is string && data.updatedBy.size() <= 128
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidVpnServer(data) {
+      return hasRequiredFields([
+          'name', 'countryLong', 'countryShort', 'host', 'port',
+          'protocol', 'source', 'enabled', 'ovpnConfig', 'ownerId', 'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'name', 'countryLong', 'countryShort', 'host', 'ipAddress',
+          'port', 'protocol', 'cipher', 'authDigest', 'pingMs', 'speedBps',
+          'source', 'enabled', 'ovpnConfig', 'ownerId', 'createdAt'
+        ])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 160
+        && data.countryLong is string && data.countryLong.size() <= 80
+        && data.countryShort is string && data.countryShort.size() <= 8
+        && data.host is string && data.host.size() > 0 && data.host.size() <= 255
+        && data.get('ipAddress', '') is string && data.get('ipAddress', '').size() <= 64
+        && data.port is number && data.port >= 1 && data.port <= 65535
+        && data.protocol is string && (data.protocol == 'UDP' || data.protocol == 'TCP')
+        && data.get('cipher', '') is string && data.get('cipher', '').size() <= 64
+        && data.get('authDigest', '') is string && data.get('authDigest', '').size() <= 32
+        && data.get('pingMs', 0) is number && data.get('pingMs', 0) >= 0 && data.get('pingMs', 0) <= 10000
+        && data.get('speedBps', 0) is number && data.get('speedBps', 0) >= 0
+        && data.source is string && (data.source == 'VPNGATE' || data.source == 'CUSTOM')
+        && data.enabled is bool
+        && data.ovpnConfig is string && data.ovpnConfig.size() > 10 && data.ovpnConfig.size() <= 120000
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    match /app_config/{docId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin()
+        && docId == 'default'
+        && isValidAppConfig(request.resource.data)
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow update: if isAdmin()
+        && docId == 'default'
+        && isValidAppConfig(request.resource.data)
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if isAdmin() && docId == 'default';
+    }
+
+    match /vpn_servers/{serverId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidVpnServer(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isAdmin()
+        && isValidVpnServer(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

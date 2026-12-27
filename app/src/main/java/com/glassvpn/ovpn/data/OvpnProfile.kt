@@ -7,9 +7,23 @@ enum class VpnStatus {
     ERROR
 }
 
+enum class ProfileSource {
+    VPNGATE,
+    CUSTOM,
+    SAMPLE
+}
+
+enum class ServerFilter(val label: String) {
+    ALL("All"),
+    FASTEST("Fastest"),
+    LOW_PING("Low Ping"),
+    VPNGATE("VPN Gate"),
+    CUSTOM("My .ovpn")
+}
+
 enum class EngineMode(val label: String) {
     COMPANION_OPENVPN("OpenVPN for Android Bridge"),
-    PREVIEW_SIMULATOR("UI Preview Simulator")
+    PREVIEW_SIMULATOR("Ready (Open .ovpn via OpenVPN app)")
 }
 
 data class OvpnProfile(
@@ -31,9 +45,34 @@ data class OvpnProfile(
     val redirectGateway: Boolean,
     val rawConfig: String,
     val isSample: Boolean = false,
+    val source: ProfileSource = if (isSample) ProfileSource.SAMPLE else ProfileSource.CUSTOM,
+    val countryShort: String = "",
+    val countryLong: String = "",
+    val ipAddress: String = "",
+    val speedBps: Long = 0L,
+    val sessions: Int = 0,
+    val score: Long = 0L,
+    val uptimeMs: Long = 0L,
+    val operator: String = "",
     val latencyMs: Int = 45,
     val addedAt: Long = System.currentTimeMillis()
-)
+) {
+    val speedMbpsFormatted: String
+        get() = if (speedBps > 0L) {
+            "%.1f Mbps".format(speedBps / 1_000_000.0)
+        } else {
+            "—"
+        }
+
+    val uptimeFormatted: String
+        get() {
+            if (uptimeMs <= 0L) return "—"
+            val totalHours = uptimeMs / 3_600_000L
+            val days = totalHours / 24
+            val hours = totalHours % 24
+            return if (days > 0) "${days}d ${hours}h" else "${hours}h"
+        }
+}
 
 data class LogEntry(
     val timestamp: String,

@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.glassvpn.ovpn.ads.AdMobManager
+import com.glassvpn.ovpn.ads.ConsentManager
 import com.glassvpn.ovpn.data.VpnStatus
 import com.glassvpn.ovpn.ui.GlassVpnViewModel
 import com.glassvpn.ovpn.ui.components.AuroraBackground
@@ -51,6 +52,7 @@ import com.glassvpn.ovpn.ui.screens.LogsScreen
 import com.glassvpn.ovpn.ui.screens.ServersScreen
 import com.glassvpn.ovpn.ui.screens.SettingsScreen
 import com.glassvpn.ovpn.ui.theme.GlassVpnTheme
+import com.glassvpn.ovpn.vpn.IcsOpenVpnBridge
 
 class MainActivity : ComponentActivity() {
 
@@ -60,8 +62,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        // Initialize Google AdMob SDK with official test IDs
-        AdMobManager.initialize(this)
+        // Request GDPR/UMP consent before initializing AdMob ads
+        ConsentManager.requestConsent(this) { canRequestAds ->
+            if (canRequestAds) {
+                AdMobManager.initialize(this)
+            }
+        }
 
         handleIncomingOvpnIntent(intent)
 
@@ -104,7 +110,7 @@ class MainActivity : ComponentActivity() {
                     }
                 } else {
                     viewModel.disconnect()
-                    if (!state.isBoostActive) {
+                    if (!state.isBoostActive && state.remoteAdsEnabled && state.remoteInterstitialEnabled) {
                         AdMobManager.showInterstitialIfReady(this)
                     }
                 }
@@ -114,12 +120,21 @@ class MainActivity : ComponentActivity() {
                 AdMobManager.showRewardedAd(
                     activity = this,
                     onRewardEarned = { _, _ ->
-                        viewModel.grantRewardBoost(minutes = 30)
+                        viewModel.grantRewardBoost(minutes = state.remoteRewardBoostMinutes)
                     },
                     onUnavailable = {
                         viewModel.logAdEvent("WARN", "Test rewarded ad loading — try again in a moment.")
                     }
                 )
+            }
+
+            val openPrivacyPolicy: () -> Unit = {
+                val targetUrl = state.remotePrivacyPolicyUrl ?: BuildConfig.PRIVACY_POLICY_URL
+                runCatching {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)))
+                }.onFailure {
+                    viewModel.logAdEvent("WARN", "No browser available to open Privacy Policy.")
+                }
             }
 
             LaunchedEffect(state.statusMessage) {
@@ -131,7 +146,6 @@ class MainActivity : ComponentActivity() {
 
             GlassVpnTheme(isLight = state.isLightGlass) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    // Main App Shell
                     AuroraBackground(status = state.vpnStatus)
 
                     Box(
@@ -152,7 +166,11 @@ class MainActivity : ComponentActivity() {
                                     state = state,
                                     onToggleConnection = launchToggle,
                                     onOpenServers = { currentTab = GlassTab.SERVERS },
+                                    onSelectFastest = { viewModel.selectFastestServer() },
+                                    onRefreshVpnGate = { viewModel.refreshVpnGateServers() },
                                     onImportOvpn = { ovpnPickerLauncher.launch(arrayOf("*/*")) },
+                                    onOpenOvpnExternally = { viewModel.exportSelectedProfileToOpenVpn(it) },
+                                    onInstallOpenVpnApp = { IcsOpenVpnBridge.openPlayStoreForOpenVpn(this@MainActivity) },
                                     onWatchRewardAd = launchRewardAd
                                 )
                                 GlassTab.SERVERS -> ServersScreen(
@@ -162,8 +180,13 @@ class MainActivity : ComponentActivity() {
                                         currentTab = GlassTab.HOME
                                     },
                                     onDeleteProfile = { viewModel.deleteProfile(it) },
+                                    onOpenOvpnExternally = { viewModel.exportSelectedProfileToOpenVpn(it) },
                                     onBrowseOvpn = { ovpnPickerLauncher.launch(arrayOf("*/*")) },
-                                    onPasteOvpn = { raw, name -> viewModel.importOvpnConfig(raw, name) }
+                                    onPasteOvpn = { raw, name -> viewModel.importOvpnConfig(raw, name) },
+                                    onRefreshVpnGate = { viewModel.refreshVpnGateServers() },
+                                    onSearchChange = { viewModel.updateSearchQuery(it) },
+                                    onSelectFilter = { viewModel.setFilter(it) },
+                                    onToggleCountry = { viewModel.toggleCountryFilter(it) }
                                 )
                                 GlassTab.LOGS -> LogsScreen(
                                     state = state,
@@ -183,7 +206,15 @@ class MainActivity : ComponentActivity() {
                                             bypassCooldown = true
                                         )
                                     },
-                                    onReplaySplash = { viewModel.replaySplash() }
+                                    onReplaySplash = { viewModel.replaySplash() },
+                                    onOpenSystemVpnSettings = { IcsOpenVpnBridge.openSystemVpnSettings(this@MainActivity) },
+                                    onInstallOpenVpnApp = { IcsOpenVpnBridge.openPlayStoreForOpenVpn(this@MainActivity) },
+                                    onOpenPrivacyPolicy = openPrivacyPolicy,
+                                    onOpenPrivacyConsent = {
+                                        ConsentManager.showPrivacyOptionsForm(this@MainActivity) { err ->
+                                            if (err != null) viewModel.logAdEvent("WARN", "Consent form: $err")
+                                        }
+                                    }
                                 )
                             }
                         }
@@ -197,7 +228,6 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
-                    // Premium Animated Splash Screen Overlay
                     AnimatedVisibility(
                         visible = state.showSplash,
                         enter = fadeIn(tween(260)),
@@ -208,6 +238,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshCompanionStatus()
     }
 
     override fun onNewIntent(intent: Intent) {

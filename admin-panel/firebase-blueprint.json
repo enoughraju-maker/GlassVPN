@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Global GlassVPN Android app configuration managed by the admin (ads, privacy policy URL, notice banner, maintenance mode).",
+      "type": "object",
+      "properties": {
+        "adsEnabled": { "type": "boolean" },
+        "bannerEnabled": { "type": "boolean" },
+        "interstitialEnabled": { "type": "boolean" },
+        "rewardedEnabled": { "type": "boolean" },
+        "admobAppId": { "type": "string", "maxLength": 120 },
+        "admobBannerId": { "type": "string", "maxLength": 120 },
+        "admobInterstitialId": { "type": "string", "maxLength": 120 },
+        "admobRewardedId": { "type": "string", "maxLength": 120 },
+        "rewardBoostMinutes": { "type": "number" },
+        "interstitialCooldownSec": { "type": "number" },
+        "privacyPolicyUrl": { "type": "string", "maxLength": 2048 },
+        "supportEmail": { "type": "string", "maxLength": 320 },
+        "appNotice": { "type": "string", "maxLength": 600 },
+        "maintenanceMode": { "type": "boolean" },
+        "maintenanceMessage": { "type": "string", "maxLength": 600 },
+        "minVersionCode": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "adsEnabled",
+        "bannerEnabled",
+        "interstitialEnabled",
+        "rewardedEnabled",
+        "admobAppId",
+        "admobBannerId",
+        "admobInterstitialId",
+        "admobRewardedId",
+        "rewardBoostMinutes",
+        "interstitialCooldownSec",
+        "privacyPolicyUrl",
+        "supportEmail",
+        "appNotice",
+        "maintenanceMode",
+        "maintenanceMessage",
+        "minVersionCode",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "VpnServer": {
+      "title": "VpnServer",
+      "description": "OpenVPN (.ovpn) server profile uploaded by admin or imported directly from VPN Gate.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 160 },
+        "countryLong": { "type": "string", "maxLength": 80 },
+        "countryShort": { "type": "string", "maxLength": 8 },
+        "host": { "type": "string", "maxLength": 255 },
+        "ipAddress": { "type": "string", "maxLength": 64 },
+        "port": { "type": "number" },
+        "protocol": { "type": "string", "maxLength": 12 },
+        "cipher": { "type": "string", "maxLength": 64 },
+        "authDigest": { "type": "string", "maxLength": 32 },
+        "pingMs": { "type": "number" },
+        "speedBps": { "type": "number" },
+        "source": { "type": "string", "maxLength": 24 },
+        "enabled": { "type": "boolean" },
+        "ovpnConfig": { "type": "string", "maxLength": 120000 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "name",
+        "countryLong",
+        "countryShort",
+        "host",
+        "port",
+        "protocol",
+        "source",
+        "enabled",
+        "ovpnConfig",
+        "ownerId",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/app_config/{docId}": {
+      "schema": "AppConfig",
+      "description": "Global app configuration document (id: 'default')"
+    },
+    "/vpn_servers/{serverId}": {
+      "schema": "VpnServer",
+      "description": "Published OpenVPN (.ovpn) server profiles"
+    }
+  }
+}

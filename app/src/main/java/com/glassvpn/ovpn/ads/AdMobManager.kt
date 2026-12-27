@@ -2,6 +2,7 @@ package com.glassvpn.ovpn.ads
 
 import android.app.Activity
 import android.content.Context
+import com.glassvpn.ovpn.BuildConfig
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -13,14 +14,13 @@ import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 
 /**
- * Central AdMob configuration. Currently uses Google's official TEST IDs.
- * Replace these constants with your real AdMob IDs before Play Store release.
+ * Reads AdMob IDs from BuildConfig (populated from local.properties for production,
+ * defaulting to Google's official TEST IDs in dev/debug builds).
  */
 object AdUnitIds {
-    const val APP_ID = "ca-app-pub-3940256099942544~3347511713"
-    const val BANNER = "ca-app-pub-3940256099942544/6300978111"
-    const val INTERSTITIAL = "ca-app-pub-3940256099942544/1033173712"
-    const val REWARDED = "ca-app-pub-3940256099942544/5224354917"
+    @Volatile var BANNER: String = BuildConfig.ADMOB_BANNER_ID
+    @Volatile var INTERSTITIAL: String = BuildConfig.ADMOB_INTERSTITIAL_ID
+    @Volatile var REWARDED: String = BuildConfig.ADMOB_REWARDED_ID
 }
 
 /**
@@ -33,7 +33,19 @@ object AdMobManager {
     private var rewardedAd: RewardedAd? = null
 
     private var lastInterstitialShownAt = 0L
-    private const val INTERSTITIAL_COOLDOWN_MS = 60_000L
+    @Volatile private var interstitialCooldownMs = 60_000L
+
+    fun applyRemoteOverrides(
+        bannerId: String?,
+        interstitialId: String?,
+        rewardedId: String?,
+        cooldownSec: Int
+    ) {
+        if (!bannerId.isNullOrBlank()) AdUnitIds.BANNER = bannerId
+        if (!interstitialId.isNullOrBlank()) AdUnitIds.INTERSTITIAL = interstitialId
+        if (!rewardedId.isNullOrBlank()) AdUnitIds.REWARDED = rewardedId
+        interstitialCooldownMs = cooldownSec.coerceIn(0, 3600) * 1000L
+    }
 
     fun initialize(context: Context, onReady: () -> Unit = {}) {
         if (initialized) {
@@ -73,7 +85,7 @@ object AdMobManager {
     ) {
         val now = System.currentTimeMillis()
         val ad = interstitialAd
-        if (ad == null || (!bypassCooldown && now - lastInterstitialShownAt < INTERSTITIAL_COOLDOWN_MS)) {
+        if (ad == null || (!bypassCooldown && now - lastInterstitialShownAt < interstitialCooldownMs)) {
             if (ad == null) loadInterstitial(activity)
             onFinished()
             return

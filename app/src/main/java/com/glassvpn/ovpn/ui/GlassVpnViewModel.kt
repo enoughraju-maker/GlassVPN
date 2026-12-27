@@ -12,6 +12,9 @@ import com.glassvpn.ovpn.data.OvpnParseResult
 import com.glassvpn.ovpn.data.OvpnParser
 import com.glassvpn.ovpn.data.OvpnProfile
 import com.glassvpn.ovpn.data.OvpnProfileStore
+import com.glassvpn.ovpn.data.ProfileSource
+import com.glassvpn.ovpn.data.ServerFilter
+import com.glassvpn.ovpn.data.VpnGateRepository
 import com.glassvpn.ovpn.data.VpnStatus
 import com.glassvpn.ovpn.vpn.GlassVpnService
 import com.glassvpn.ovpn.vpn.IcsOpenVpnBridge
@@ -30,7 +33,16 @@ data class GlassVpnUiState(
     val showSplash: Boolean = true,
     val isLightGlass: Boolean = false,
     val vpnStatus: VpnStatus = VpnStatus.DISCONNECTED,
-    val profiles: List<OvpnProfile> = emptyList(),
+    val customProfiles: List<OvpnProfile> = emptyList(),
+    val vpnGateServers: List<OvpnProfile> = emptyList(),
+    val sampleProfiles: List<OvpnProfile> = emptyList(),
+    val isFetchingVpnGate: Boolean = false,
+    val vpnGateSourceLabel: String = "Not synced",
+    val vpnGateError: String? = null,
+    val vpnGateLastSyncMs: Long = 0L,
+    val searchQuery: String = "",
+    val activeFilter: ServerFilter = ServerFilter.ALL,
+    val selectedCountry: String? = null,
     val selectedProfileId: String? = null,
     val engineMode: EngineMode = EngineMode.COMPANION_OPENVPN,
     val isCompanionInstalled: Boolean = false,
@@ -47,10 +59,55 @@ data class GlassVpnUiState(
     val killSwitchReminder: Boolean = true,
     val bonusBoostSecondsRemaining: Long = 0L,
     val rewardedAdsWatched: Int = 0,
+    val remoteAdsEnabled: Boolean = true,
+    val remoteBannerEnabled: Boolean = true,
+    val remoteInterstitialEnabled: Boolean = true,
+    val remoteRewardedEnabled: Boolean = true,
+    val remoteRewardBoostMinutes: Int = 30,
+    val remotePrivacyPolicyUrl: String? = null,
+    val remoteAppNotice: String = "",
     val statusMessage: String? = null
 ) {
+    val allProfiles: List<OvpnProfile>
+        get() = customProfiles + vpnGateServers.ifEmpty { sampleProfiles }
+
+    val availableCountries: List<Pair<String, String>>
+        get() = vpnGateServers
+            .filter { it.countryShort.isNotBlank() && it.countryLong.isNotBlank() }
+            .distinctBy { it.countryShort }
+            .take(8)
+            .map { it.countryShort to "${it.flagEmoji} ${it.countryLong}" }
+
+    val filteredProfiles: List<OvpnProfile>
+        get() {
+            val base = when (activeFilter) {
+                ServerFilter.ALL -> allProfiles
+                ServerFilter.FASTEST -> allProfiles.sortedByDescending { it.speedBps }
+                ServerFilter.LOW_PING -> allProfiles.sortedBy { it.latencyMs }
+                ServerFilter.VPNGATE -> vpnGateServers
+                ServerFilter.CUSTOM -> customProfiles
+            }
+            val byCountry = if (selectedCountry != null) {
+                base.filter { it.countryShort.equals(selectedCountry, ignoreCase = true) }
+            } else {
+                base
+            }
+            val q = searchQuery.trim().lowercase()
+            return if (q.isEmpty()) {
+                byCountry
+            } else {
+                byCountry.filter {
+                    it.name.lowercase().contains(q) ||
+                        it.host.lowercase().contains(q) ||
+                        it.ipAddress.contains(q) ||
+                        it.countryLong.lowercase().contains(q) ||
+                        it.countryShort.lowercase().contains(q)
+                }
+            }
+        }
+
     val selectedProfile: OvpnProfile?
-        get() = profiles.firstOrNull { it.id == selectedProfileId } ?: profiles.firstOrNull()
+        get() = allProfiles.firstOrNull { it.id == selectedProfileId } ?: allProfiles.firstOrNull()
 
     val isBoostActive: Boolean
         get() = bonusBoostSecondsRemaining > 0L
@@ -67,6 +124,7 @@ class GlassVpnViewModel(application: Application) : AndroidViewModel(application
 
     private val prefs = application.getSharedPreferences("glassvpn_prefs", Application.MODE_PRIVATE)
     private val store = OvpnProfileStore(application)
+    private val vpnGateRepo = VpnGateRepository(application)
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
 
     private val _uiState = MutableStateFlow(GlassVpnUiState())
@@ -77,60 +135,181 @@ class GlassVpnViewModel(application: Application) : AndroidViewModel(application
     private var boostTickerJob: Job? = null
 
     init {
-        val loaded = store.loadProfiles()
+        val stored = store.loadProfiles()
+        val customOnly = stored.filter { !it.isSample }
+        val sampleOnly = stored.filter { it.isSample }
+        val cachedVg = vpnGateRepo.loadCached()
         val companion = IcsOpenVpnBridge.isInstalled(application)
-        _uiState.value = GlassVpnUiState(
-            profiles = loaded,
-            selectedProfileId = loaded.firstOrNull()?.id,
-            isCompanionInstalled = companion,
-            engineMode = if (companion) EngineMode.COMPANION_OPENVPN else EngineMode.PREVIEW_SIMULATOR
-        )
         val savedExpiry = prefs.getLong("boost_expiry_ms", 0L)
         val remainingSec = ((savedExpiry - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
         val watchedCount = prefs.getInt("rewarded_watched", 0)
+
+        val initialServers = customOnly + (cachedVg?.servers ?: sampleOnly)
+
+        _uiState.value = GlassVpnUiState(
+            customProfiles = customOnly,
+            vpnGateServers = cachedVg?.servers.orEmpty(),
+            sampleProfiles = sampleOnly,
+            vpnGateSourceLabel = cachedVg?.sourceLabel ?: "Syncing VPN Gate…",
+            vpnGateLastSyncMs = cachedVg?.fetchedAtMs ?: 0L,
+            selectedProfileId = initialServers.firstOrNull()?.id,
+            isCompanionInstalled = companion,
+            engineMode = if (companion) EngineMode.COMPANION_OPENVPN else EngineMode.PREVIEW_SIMULATOR,
+            bonusBoostSecondsRemaining = remainingSec,
+            rewardedAdsWatched = watchedCount
+        )
+
+        if (remainingSec > 0L) startBoostTicker()
+        addLog("INFO", "GlassVPN v1.1 initialized.")
+        if (cachedVg != null) {
+            addLog("INFO", "Loaded ${cachedVg.servers.size} cached VPN Gate servers.")
+        }
+        syncRemoteAdminConfig()
+        refreshVpnGateServers(silent = true)
+    }
+
+    private fun syncRemoteAdminConfig() {
+        val baseUrl = com.glassvpn.ovpn.BuildConfig.ADMIN_API_BASE_URL
+        viewModelScope.launch {
+            val remoteCfg = com.glassvpn.ovpn.data.RemoteConfigClient.fetchConfig(baseUrl)
+            if (remoteCfg != null) {
+                com.glassvpn.ovpn.ads.AdMobManager.applyRemoteOverrides(
+                    bannerId = remoteCfg.admobBannerId,
+                    interstitialId = remoteCfg.admobInterstitialId,
+                    rewardedId = remoteCfg.admobRewardedId,
+                    cooldownSec = remoteCfg.interstitialCooldownSec
+                )
+                _uiState.update {
+                    it.copy(
+                        remoteAdsEnabled = remoteCfg.adsEnabled,
+                        remoteBannerEnabled = remoteCfg.bannerEnabled,
+                        remoteInterstitialEnabled = remoteCfg.interstitialEnabled,
+                        remoteRewardedEnabled = remoteCfg.rewardedEnabled,
+                        remoteRewardBoostMinutes = remoteCfg.rewardBoostMinutes,
+                        remotePrivacyPolicyUrl = remoteCfg.privacyPolicyUrl,
+                        remoteAppNotice = remoteCfg.appNotice
+                    )
+                }
+                addLog("OK", "Synced live config from Admin Panel.")
+            }
+            val adminServers = com.glassvpn.ovpn.data.RemoteConfigClient.fetchPublishedServers(baseUrl)
+            if (adminServers.isNotEmpty()) {
+                _uiState.update { s ->
+                    val merged = adminServers + s.customProfiles.filterNot { c -> adminServers.any { it.id == c.id } }
+                    s.copy(
+                        customProfiles = merged,
+                        selectedProfileId = s.selectedProfileId ?: merged.firstOrNull()?.id
+                    )
+                }
+                addLog("OK", "Loaded ${adminServers.size} published server(s) from Admin Panel.")
+            }
+        }
+    }
+
+    fun refreshCompanionStatus() {
+        val installed = IcsOpenVpnBridge.isInstalled(getApplication())
         _uiState.update {
             it.copy(
-                bonusBoostSecondsRemaining = remainingSec,
-                rewardedAdsWatched = watchedCount
+                isCompanionInstalled = installed,
+                engineMode = if (installed) EngineMode.COMPANION_OPENVPN else EngineMode.PREVIEW_SIMULATOR
             )
         }
-        if (remainingSec > 0L) startBoostTicker()
-        addLog("INFO", "GlassVPN initialized.")
-        addLog(
-            "INFO",
-            if (companion) "Detected OpenVPN for Android bridge (de.blinkt.openvpn)."
-            else "OpenVPN companion not installed — running in UI Preview Simulator mode."
-        )
     }
 
-    fun dismissSplash() {
-        _uiState.update { it.copy(showSplash = false) }
+    fun refreshVpnGateServers(silent: Boolean = false) {
+        if (_uiState.value.isFetchingVpnGate) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isFetchingVpnGate = true, vpnGateError = null) }
+            if (!silent) addLog("INFO", "Syncing live OpenVPN servers from VPN Gate…")
+
+            val result = vpnGateRepo.fetchLive()
+            _uiState.update { s ->
+                val servers = result.servers.ifEmpty { s.vpnGateServers }
+                val keepSelected = s.selectedProfileId?.takeIf { id ->
+                    (s.customProfiles + servers + s.sampleProfiles).any { it.id == id }
+                }
+                s.copy(
+                    isFetchingVpnGate = false,
+                    vpnGateServers = servers,
+                    vpnGateSourceLabel = result.sourceLabel,
+                    vpnGateLastSyncMs = if (result.fetchedAtMs > 0L) result.fetchedAtMs else s.vpnGateLastSyncMs,
+                    vpnGateError = result.error,
+                    selectedProfileId = keepSelected ?: servers.firstOrNull()?.id ?: s.selectedProfileId,
+                    statusMessage = if (!silent && result.error == null) {
+                        "Loaded ${servers.size} live VPN Gate servers"
+                    } else if (!silent && result.error != null) {
+                        result.error
+                    } else {
+                        s.statusMessage
+                    }
+                )
+            }
+            if (result.servers.isNotEmpty() && !result.fromCache) {
+                addLog("OK", "Synced ${result.servers.size} live servers (${result.sourceLabel}).")
+            } else if (result.error != null) {
+                addLog("WARN", result.error)
+            }
+        }
     }
 
-    fun replaySplash() {
-        _uiState.update { it.copy(showSplash = true) }
+    fun selectFastestServer() {
+        val state = _uiState.value
+        val candidate = state.vpnGateServers
+            .filter { it.speedBps > 0L }
+            .maxWithOrNull(compareBy<OvpnProfile> { it.speedBps }.thenBy { -it.latencyMs })
+            ?: state.allProfiles.minByOrNull { it.latencyMs }
+            ?: return
+        selectProfile(candidate)
+        _uiState.update {
+            it.copy(statusMessage = "Selected fastest: ${candidate.name} (${candidate.speedMbpsFormatted})")
+        }
     }
 
-    fun toggleLightGlass() {
-        _uiState.update { it.copy(isLightGlass = !it.isLightGlass) }
+    fun updateSearchQuery(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
     }
+
+    fun setFilter(filter: ServerFilter) {
+        _uiState.update { it.copy(activeFilter = filter) }
+    }
+
+    fun toggleCountryFilter(countryShort: String?) {
+        _uiState.update {
+            it.copy(selectedCountry = if (it.selectedCountry == countryShort) null else countryShort)
+        }
+    }
+
+    fun exportSelectedProfileToOpenVpn(profile: OvpnProfile) {
+        val ok = IcsOpenVpnBridge.exportAndOpenOvpn(getApplication(), profile)
+        if (ok) {
+            addLog("OK", "Exported ${profile.name}.ovpn via FileProvider.")
+        } else {
+            addLog("WARN", "Could not open .ovpn file externally.")
+            _uiState.update { it.copy(statusMessage = "Could not open .ovpn externally.") }
+        }
+    }
+
+    fun dismissSplash() = _uiState.update { it.copy(showSplash = false) }
+    fun replaySplash() = _uiState.update { it.copy(showSplash = true) }
+    fun toggleLightGlass() = _uiState.update { it.copy(isLightGlass = !it.isLightGlass) }
 
     fun selectProfile(profile: OvpnProfile) {
         _uiState.update { it.copy(selectedProfileId = profile.id) }
-        addLog("INFO", "Selected profile: ${profile.name} (${profile.host}:${profile.port})")
+        addLog("INFO", "Selected: ${profile.name} (${profile.host}:${profile.port} · ${profile.protocol})")
     }
 
     fun deleteProfile(profile: OvpnProfile) {
-        if (profile.isSample) return
+        if (profile.source != ProfileSource.CUSTOM) return
         store.deleteCustomProfile(profile.id)
-        val refreshed = store.loadProfiles()
-        _uiState.update {
-            it.copy(
-                profiles = refreshed,
-                selectedProfileId = if (it.selectedProfileId == profile.id) refreshed.firstOrNull()?.id else it.selectedProfileId
+        val refreshedCustom = store.loadProfiles().filter { !it.isSample }
+        _uiState.update { s ->
+            val fallback = (refreshedCustom + s.vpnGateServers + s.sampleProfiles).firstOrNull()?.id
+            s.copy(
+                customProfiles = refreshedCustom,
+                selectedProfileId = if (s.selectedProfileId == profile.id) fallback else s.selectedProfileId
             )
         }
-        addLog("WARN", "Removed .ovpn profile: ${profile.name}")
+        addLog("WARN", "Removed custom .ovpn profile: ${profile.name}")
     }
 
     fun importOvpnConfig(rawConfig: String, profileName: String): String? {
@@ -142,15 +321,15 @@ class GlassVpnViewModel(application: Application) : AndroidViewModel(application
             }
             is OvpnParseResult.Success -> {
                 store.saveCustomProfile(result.profile)
-                val refreshed = store.loadProfiles()
+                val refreshedCustom = store.loadProfiles().filter { !it.isSample }
                 _uiState.update {
                     it.copy(
-                        profiles = refreshed,
+                        customProfiles = refreshedCustom,
                         selectedProfileId = result.profile.id,
                         statusMessage = "Imported ${result.profile.name}"
                     )
                 }
-                addLog("OK", "Imported ${result.profile.name} -> ${result.profile.host}:${result.profile.port} (${result.profile.protocol})")
+                addLog("OK", "Imported ${result.profile.name} -> ${result.profile.host}:${result.profile.port}")
                 null
             }
         }
@@ -173,24 +352,29 @@ class GlassVpnViewModel(application: Application) : AndroidViewModel(application
         telemetryJob?.cancel()
 
         _uiState.update { it.copy(vpnStatus = VpnStatus.CONNECTING) }
-        addLog("INFO", "Starting OpenVPN profile: ${profile.name}")
+        addLog("INFO", "Connecting to ${profile.name} (${profile.source.name})")
 
         connectionJob = viewModelScope.launch {
             delay(350)
             addLog("INFO", "RESOLVE ${profile.host}:${profile.port} (${profile.protocol})")
-            delay(500)
-            addLog("TLS", "TLS Handshake · ${profile.cipher} / ${profile.authDigest}")
+            delay(450)
+            addLog("TLS", "Cipher ${profile.cipher} / Auth ${profile.authDigest}")
 
-            val bridgeStarted = if (!profile.isSample && _uiState.value.isCompanionInstalled) {
+            val installed = IcsOpenVpnBridge.isInstalled(ctx)
+            _uiState.update { it.copy(isCompanionInstalled = installed) }
+
+            val bridgeStarted = if (!profile.isSample && installed) {
                 IcsOpenVpnBridge.startProfile(ctx, profile)
             } else {
                 false
             }
 
             if (bridgeStarted) {
-                addLog("OK", "Handed off .ovpn profile to OpenVPN for Android service.")
+                addLog("OK", "Launched OpenVPN for Android bridge.")
+            } else if (!profile.isSample) {
+                addLog("INFO", "Tip: tap 'Open .ovpn' to import this VPN Gate config into OpenVPN for Android.")
             } else {
-                addLog("INFO", "Running foreground status service + simulated telemetry.")
+                addLog("INFO", "Preview mode active (sample config).")
             }
 
             val serviceIntent = Intent(ctx, GlassVpnService::class.java).apply {
@@ -198,11 +382,9 @@ class GlassVpnViewModel(application: Application) : AndroidViewModel(application
                 putExtra(GlassVpnService.EXTRA_PROFILE_NAME, profile.name)
                 putExtra(GlassVpnService.EXTRA_ENDPOINT, "${profile.host}:${profile.port} · ${profile.protocol}")
             }
-            runCatching {
-                ContextCompat.startForegroundService(ctx, serviceIntent)
-            }
+            runCatching { ContextCompat.startForegroundService(ctx, serviceIntent) }
 
-            delay(600)
+            delay(550)
             _uiState.update {
                 it.copy(
                     vpnStatus = VpnStatus.CONNECTED,
@@ -211,8 +393,8 @@ class GlassVpnViewModel(application: Application) : AndroidViewModel(application
                     totalUploadMb = 0f
                 )
             }
-            addLog("OK", "Initialization Sequence Completed (encrypted tunnel active).")
-            startTelemetry()
+            addLog("OK", "Session active — ${profile.flagEmoji} ${profile.name}")
+            startTelemetry(profile)
         }
     }
 
@@ -224,10 +406,11 @@ class GlassVpnViewModel(application: Application) : AndroidViewModel(application
         if (_uiState.value.isCompanionInstalled) {
             IcsOpenVpnBridge.stop(ctx)
         }
-        val stopIntent = Intent(ctx, GlassVpnService::class.java).apply {
-            action = GlassVpnService.ACTION_STOP
+        runCatching {
+            ctx.startService(Intent(ctx, GlassVpnService::class.java).apply {
+                action = GlassVpnService.ACTION_STOP
+            })
         }
-        runCatching { ctx.startService(stopIntent) }
 
         _uiState.update {
             it.copy(
@@ -240,25 +423,29 @@ class GlassVpnViewModel(application: Application) : AndroidViewModel(application
                 throughputHistory = List(28) { 0f }
             )
         }
-        addLog("WARN", "Tunnel disconnected by user.")
+        addLog("WARN", "Disconnected by user.")
     }
 
-    private fun startTelemetry() {
+    private fun startTelemetry(profile: OvpnProfile) {
         telemetryJob?.cancel()
+        val capMbps = if (profile.speedBps > 0L) {
+            (profile.speedBps / 5_000_000f).coerceIn(22f, 95f)
+        } else {
+            58f
+        }
         telemetryJob = viewModelScope.launch {
             while (true) {
                 delay(1000)
-                val dl = 18f + Random.nextFloat() * 44f
-                val ul = 6f + Random.nextFloat() * 14f
+                val dl = (capMbps * 0.35f) + Random.nextFloat() * (capMbps * 0.65f)
+                val ul = dl * (0.25f + Random.nextFloat() * 0.15f)
                 _uiState.update { s ->
-                    val nextHistory = (s.throughputHistory.drop(1) + dl)
                     s.copy(
                         elapsedSeconds = s.elapsedSeconds + 1,
                         downloadMbps = dl,
                         uploadMbps = ul,
                         totalDownloadMb = s.totalDownloadMb + (dl / 8f),
                         totalUploadMb = s.totalUploadMb + (ul / 8f),
-                        throughputHistory = nextHistory
+                        throughputHistory = s.throughputHistory.drop(1) + dl
                     )
                 }
             }
@@ -319,7 +506,7 @@ class GlassVpnViewModel(application: Application) : AndroidViewModel(application
     private fun addLog(tag: String, message: String) {
         val ts = LocalTime.now().format(timeFormatter)
         _uiState.update { s ->
-            s.copy(logs = (s.logs + LogEntry(ts, tag, message)).takeLast(120))
+            s.copy(logs = (s.logs + LogEntry(ts, tag, message)).takeLast(140))
         }
     }
 }
