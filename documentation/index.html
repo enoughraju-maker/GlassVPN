@@ -58,15 +58,13 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      height: var(--topbar-h);
-      padding: 0 14px;
+      min-height: var(--topbar-h);
+      padding: 10px 14px;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       background: var(--sidebar-bg);
       border-bottom: 1px solid var(--border);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
     }
     .mobile-topbar-left {
       display: flex;
@@ -94,33 +92,22 @@
       cursor: pointer;
       font-size: 17px;
       flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
     }
 
     /* Main Grid Layout */
     .layout {
       display: grid;
       grid-template-columns: 270px minmax(0, 1fr);
-      min-height: 100vh;
+      min-height: 100%;
       width: 100%;
       max-width: 100%;
     }
 
-    /* Backdrop for mobile drawer */
-    .drawer-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 45;
-      background: var(--backdrop);
-      opacity: 0;
-      transition: opacity 0.2s ease;
-    }
-    .drawer-backdrop.open {
-      display: block;
-      opacity: 1;
-    }
+    /* Backdrop kept unused/hidden for clean compatibility */
+    .drawer-backdrop { display: none !important; }
 
-    /* Sidebar Navigation */
+    /* Sidebar Navigation (sticky on desktop, inline collapsible panel on mobile) */
     aside {
       position: sticky;
       top: 0;
@@ -130,7 +117,7 @@
       padding: 24px 16px;
       background: var(--sidebar-bg);
       border-right: 1px solid var(--border);
-      z-index: 50;
+      z-index: 30;
     }
     .sidebar-head {
       display: flex;
@@ -362,7 +349,7 @@
       font-size: 12.5px;
     }
 
-    /* Tablet & Mobile Responsive Rules */
+    /* Tablet & Mobile Responsive Rules (WebView-safe, zero clipping) */
     @media (max-width: 900px) {
       .mobile-topbar {
         display: flex;
@@ -371,21 +358,39 @@
         grid-template-columns: 1fr;
       }
       aside {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: min(82vw, 300px);
-        height: 100dvh;
-        border-right: 1px solid var(--border);
-        transform: translateX(-105%);
-        transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+        display: none;
+        position: static;
+        width: 100%;
+        height: auto;
+        max-height: none;
+        overflow: visible;
+        padding: 12px 16px 18px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        background: var(--sidebar-bg);
       }
       aside.open {
-        transform: translateX(0);
+        display: block;
       }
-      .drawer-close {
-        display: inline-flex;
+      aside .sidebar-head,
+      aside .ver,
+      aside .theme-btn {
+        display: none;
+      }
+      aside nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 8px;
+      }
+      aside nav .section-label {
+        grid-column: 1 / -1;
+        padding: 10px 4px 2px;
+      }
+      aside nav a {
+        font-size: 13px;
+        padding: 8px 10px;
+        background: var(--surface);
+        border: 1px solid var(--border);
       }
       main {
         padding: 20px 16px 64px;
@@ -396,6 +401,9 @@
     }
 
     @media (max-width: 480px) {
+      aside nav {
+        grid-template-columns: 1fr;
+      }
       main {
         padding: 16px 13px 56px;
       }
@@ -762,13 +770,12 @@ RELEASE_KEY_PASSWORD=YOUR_KEY_PASSWORD</pre>
 
     function setDrawer(open) {
       sidebar.classList.toggle('open', open);
-      backdrop.classList.toggle('open', open);
-      document.body.style.overflow = open ? 'hidden' : '';
+      menuToggle.textContent = open ? '✕' : '☰';
+      menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     }
 
     menuToggle.addEventListener('click', () => setDrawer(!sidebar.classList.contains('open')));
     drawerClose.addEventListener('click', () => setDrawer(false));
-    backdrop.addEventListener('click', () => setDrawer(false));
 
     document.querySelectorAll('#tocNav a').forEach((link) => {
       link.addEventListener('click', () => {
