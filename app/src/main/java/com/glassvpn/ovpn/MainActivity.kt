@@ -66,7 +66,7 @@ import com.glassvpn.ovpn.ui.components.GlassSurface
 import com.glassvpn.ovpn.ui.components.GlassTab
 import com.glassvpn.ovpn.ui.screens.GlassSplashScreen
 import com.glassvpn.ovpn.ui.screens.HomeScreen
-import com.glassvpn.ovpn.ui.screens.LogsScreen
+import com.glassvpn.ovpn.ui.screens.PrivateBrowserScreen
 import com.glassvpn.ovpn.ui.screens.ServersScreen
 import com.glassvpn.ovpn.ui.screens.SettingsScreen
 import com.glassvpn.ovpn.ui.theme.GlassVpnTheme
@@ -198,7 +198,7 @@ class MainActivity : ComponentActivity() {
                                     onToggleConnection = launchToggle,
                                     onOpenServers = { currentTab = GlassTab.SERVERS },
                                     onSelectFastest = { viewModel.selectFastestServer() },
-                                    onRefreshVpnGate = { viewModel.refreshVpnGateServers() },
+                                    onToggleLightGlass = { viewModel.toggleLightGlass() },
                                     onWatchRewardAd = launchRewardAd
                                 )
                                 GlassTab.SERVERS -> ServersScreen(
@@ -215,9 +215,9 @@ class MainActivity : ComponentActivity() {
                                     onSelectFilter = { viewModel.setFilter(it) },
                                     onToggleCountry = { viewModel.toggleCountryFilter(it) }
                                 )
-                                GlassTab.LOGS -> LogsScreen(
+                                GlassTab.BROWSER -> PrivateBrowserScreen(
                                     state = state,
-                                    onClearLogs = { viewModel.clearLogs() }
+                                    onSessionCleared = { msg -> viewModel.logAdEvent("OK", msg) }
                                 )
                                 GlassTab.SETTINGS -> SettingsScreen(
                                     state = state,

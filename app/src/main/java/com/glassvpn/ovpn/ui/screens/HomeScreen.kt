@@ -27,8 +27,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,7 +60,7 @@ fun HomeScreen(
     onToggleConnection: () -> Unit,
     onOpenServers: () -> Unit,
     onSelectFastest: () -> Unit,
-    onRefreshVpnGate: () -> Unit,
+    onToggleLightGlass: () -> Unit,
     onWatchRewardAd: () -> Unit
 ) {
     val palette = LocalGlassPalette.current
@@ -82,8 +83,6 @@ fun HomeScreen(
         VpnStatus.ERROR -> "Connection Failed"
     }
 
-    val countryCount = state.availableCountries.size
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -98,43 +97,32 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
-                    text = if (state.vpnGateServers.isNotEmpty()) {
-                        "${state.vpnGateSourceLabel} · $countryCount countries · ${state.vpnGateServers.size} servers"
-                    } else {
-                        "Global Encrypted Network"
-                    },
-                    color = palette.textMuted,
-                    fontSize = 11.sp
+                    text = "GlassVPN",
+                    color = palette.textPrimary,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                GlassPill {
                     Text(
-                        text = "GlassVPN",
-                        color = palette.textPrimary,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold
+                        text = "Secure",
+                        color = palette.statusConnected,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
-                    GlassPill {
-                        Text(
-                            text = "Secure",
-                            color = palette.statusConnected,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
-                    }
                 }
             }
 
-            GlassPill(modifier = Modifier.clickable(onClick = onRefreshVpnGate)) {
+            GlassPill(modifier = Modifier.clickable(onClick = onToggleLightGlass)) {
                 Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = "Refresh servers",
-                    tint = if (state.isFetchingVpnGate) palette.statusConnecting else palette.textPrimary,
+                    imageVector = if (state.isLightGlass) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
+                    contentDescription = if (state.isLightGlass) "Switch to Dark theme" else "Switch to Light theme",
+                    tint = if (state.isLightGlass) palette.textPrimary else Color(0xFFFBBF24),
                     modifier = Modifier
                         .padding(9.dp)
                         .size(18.dp)

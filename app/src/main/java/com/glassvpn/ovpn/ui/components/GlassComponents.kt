@@ -40,7 +40,7 @@ import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -417,7 +417,7 @@ fun SpeedSparkline(
 enum class GlassTab(val label: String, val icon: ImageVector) {
     HOME("VPN", Icons.Rounded.Shield),
     SERVERS("Servers", Icons.Rounded.Public),
-    LOGS("Logs", Icons.Rounded.Terminal),
+    BROWSER("Browser", Icons.Rounded.TravelExplore),
     SETTINGS("Settings", Icons.Rounded.Settings)
 }
 
