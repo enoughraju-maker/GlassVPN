@@ -6,6 +6,8 @@ Use this copy-paste kit directly inside **Google Play Console** when creating yo
 
 ## 1. Store Listing Details
 - **App Name:** `GlassVPN: Fast & Private VPN` (28 / 30 chars)
+- **Package ID (`applicationId`):** `com.glassvpn.app` (verified clean, no `ovpn` suffix)
+- **16 KB Page Size Alignment (64-bit):** **VERIFIED PASS** — `arm64-v8a` & `x86_64` (`libopenvpn.so`, `libovpnexec.so`, `libovpnutil.so`) are all `16384` byte (16 KB) aligned.
 - **Short Description:** `One-tap encrypted VPN with global servers, DNS protection & sleek glass design.` (79 / 80 chars)
 - **Category:** Tools (or Communication)
 - **Privacy Policy URL (live via GitHub Pages):**  
