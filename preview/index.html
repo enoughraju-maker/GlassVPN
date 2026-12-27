@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GlassVPN — iOS Liquid Glass (.ovpn) Preview</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    /* Phone wallpaper & Liquid Glass variables */
+    .phone-theme-dark {
+      --wp-bg: #070913;
+      --orb-1: rgba(56, 140, 255, 0.58);
+      --orb-2: rgba(139, 92, 246, 0.48);
+      --orb-3: rgba(20, 184, 166, 0.36);
+      --glass-fill: linear-gradient(145deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.05) 100%);
+      --glass-fill-strong: linear-gradient(145deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.08) 100%);
+      --glass-border: rgba(255,255,255,0.22);
+      --glass-highlight: inset 0 1px 0 rgba(255,255,255,0.34), inset 0 -1px 0 rgba(255,255,255,0.05);
+      --glass-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+      --p-text: rgba(255,255,255,0.96);
+      --p-muted: rgba(226,232,240,0.68);
+      --p-subtle: rgba(203,213,225,0.48);
+      --p-divider: rgba(255,255,255,0.10);
+      --p-pill-bg: rgba(255,255,255,0.08);
+      --p-modal-bg: rgba(12, 16, 30, 0.86);
+      --p-nav-bg: rgba(16, 22, 42, 0.58);
+      --p-nav-active: rgba(255,255,255,0.18);
+      --frame-border: rgba(255,255,255,0.20);
+      --status-connected: #34d399;
+      --status-connecting: #fbbf24;
+      --status-idle: #60a5fa;
+    }
+
+    .phone-theme-light {
+      --wp-bg: #e7eef8;
+      --orb-1: rgba(59, 130, 246, 0.44);
+      --orb-2: rgba(168, 85, 247, 0.34);
+      --orb-3: rgba(20, 184, 166, 0.34);
+      --glass-fill: linear-gradient(145deg, rgba(255,255,255,0.68) 0%, rgba(255,255,255,0.40) 100%);
+      --glass-fill-strong: linear-gradient(145deg, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0.54) 100%);
+      --glass-border: rgba(255,255,255,0.82);
+      --glass-highlight: inset 0 1px 1px rgba(255,255,255,0.95), inset 0 -1px 0 rgba(255,255,255,0.35);
+      --glass-shadow: 0 14px 32px rgba(30, 64, 175, 0.14);
+      --p-text: rgba(15, 23, 42, 0.94);
+      --p-muted: rgba(30, 41, 59, 0.68);
+      --p-subtle: rgba(51, 65, 85, 0.52);
+      --p-divider: rgba(15, 23, 42, 0.08);
+      --p-pill-bg: rgba(255,255,255,0.52);
+      --p-modal-bg: rgba(241, 245, 255, 0.88);
+      --p-nav-bg: rgba(255, 255, 255, 0.56);
+      --p-nav-active: rgba(255, 255, 255, 0.86);
+      --frame-border: rgba(15, 23, 42, 0.18);
+      --status-connected: #059669;
+      --status-connecting: #d97706;
+      --status-idle: #2563eb;
+    }
+
+    .state-connected {
+      --orb-1: rgba(16, 185, 129, 0.54);
+      --orb-2: rgba(6, 182, 212, 0.44);
+      --orb-3: rgba(59, 130, 246, 0.34);
+    }
+
+    .state-connecting {
+      --orb-1: rgba(245, 158, 11, 0.46);
+      --orb-2: rgba(99, 102, 241, 0.44);
+      --orb-3: rgba(56, 189, 248, 0.34);
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 396px;
+      height: 810px;
+      border-radius: 52px;
+      background: var(--wp-bg);
+      border: 8px solid rgba(17, 24, 39, 0.92);
+      box-shadow:
+        0 0 0 2px var(--frame-border),
+        0 32px 72px rgba(0, 0, 0, 0.45);
+      position: relative;
+      overflow: hidden;
+      color: var(--p-text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      transition: background 0.6s ease, color 0.3s ease;
+    }
+
+    @media (max-width: 440px) {
+      .phone-frame {
+        border-radius: 38px;
+        height: 760px;
+        border-width: 6px;
+      }
+    }
+
+    .aurora-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(56px);
+      pointer-events: none;
+      transition: background 0.9s ease, transform 1.2s ease;
+      animation: floatOrb 12s ease-in-out infinite alternate;
+    }
+
+    .aurora-1 {
+      width: 280px; height: 280px;
+      top: -60px; left: -60px;
+      background: var(--orb-1);
+    }
+    .aurora-2 {
+      width: 260px; height: 260px;
+      top: 220px; right: -80px;
+      background: var(--orb-2);
+      animation-delay: -4s;
+    }
+    .aurora-3 {
+      width: 270px; height: 270px;
+      bottom: -40px; left: 30px;
+      background: var(--orb-3);
+      animation-delay: -8s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(18px, 24px) scale(1.08); }
+      100% { transform: translate(-14px, 12px) scale(0.95); }
+    }
+
+    .glass-card {
+      background: var(--glass-fill);
+      backdrop-filter: blur(24px) saturate(185%);
+      -webkit-backdrop-filter: blur(24px) saturate(185%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-highlight), var(--glass-shadow);
+    }
+
+    .glass-card-strong {
+      background: var(--glass-fill-strong);
+      backdrop-filter: blur(28px) saturate(200%);
+      -webkit-backdrop-filter: blur(28px) saturate(200%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-highlight), var(--glass-shadow);
+    }
+
+    .glass-pill {
+      background: var(--p-pill-bg);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+
+    .glass-nav {
+      background: var(--p-nav-bg);
+      backdrop-filter: blur(30px) saturate(210%);
+      -webkit-backdrop-filter: blur(30px) saturate(210%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-highlight), 0 18px 36px rgba(0, 0, 0, 0.28);
+    }
+
+    .orb-shell {
+      width: 186px;
+      height: 186px;
+      border-radius: 9999px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.22s cubic-bezier(.34,1.56,.64,1);
+    }
+    .orb-shell:active {
+      transform: scale(0.94);
+    }
+
+    .orb-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      padding: 3px;
+      background: conic-gradient(from 0deg, rgba(96,165,250,0.85), rgba(167,139,250,0.45), rgba(255,255,255,0.2), rgba(96,165,250,0.85));
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      transition: background 0.5s ease;
+    }
+
+    .orb-ring.connecting {
+      background: conic-gradient(from 0deg, #fbbf24, #818cf8, transparent 60%, #fbbf24);
+      animation: spinRing 1.25s linear infinite;
+    }
+
+    .orb-ring.connected {
+      background: conic-gradient(from 0deg, #34d399, #22d3ee, #60a5fa, #34d399);
+      animation: spinRing 5s linear infinite;
+    }
+
+    @keyframes spinRing {
+      to { transform: rotate(360deg); }
+    }
+
+    .orb-halo {
+      position: absolute;
+      inset: -16px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(96,165,250,0.28) 0%, transparent 70%);
+      transition: all 0.6s ease;
+      pointer-events: none;
+    }
+    .orb-halo.connecting {
+      background: radial-gradient(circle, rgba(251,191,36,0.34) 0%, transparent 70%);
+      animation: pulseHalo 1.1s ease-in-out infinite alternate;
+    }
+    .orb-halo.connected {
+      background: radial-gradient(circle, rgba(52,211,153,0.42) 0%, transparent 70%);
+      animation: pulseHalo 2.4s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulseHalo {
+      from { transform: scale(0.95); opacity: 0.72; }
+      to { transform: scale(1.12); opacity: 1; }
+    }
+
+    .orb-core {
+      width: 148px;
+      height: 148px;
+      border-radius: 9999px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--glass-fill-strong);
+      backdrop-filter: blur(28px) saturate(210%);
+      -webkit-backdrop-filter: blur(28px) saturate(210%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-highlight), 0 18px 36px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    .scroll-clean::-webkit-scrollbar { width: 0; height: 0; }
+    .scroll-clean { scrollbar-width: none; }
+
+    .ios-switch {
+      width: 44px;
+      height: 26px;
+      border-radius: 9999px;
+      background: rgba(148,163,184,0.35);
+      border: 1px solid rgba(255,255,255,0.22);
+      position: relative;
+      transition: background 0.25s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .ios-switch.on {
+      background: #10b981;
+    }
+    .ios-switch::after {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      top: 2px;
+      left: 2px;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.28);
+      transition: transform 0.25s cubic-bezier(.34,1.56,.64,1);
+    }
+    .ios-switch.on::after {
+      transform: translateX(18px);
+    }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 40;
+      display: flex;
+      align-items: flex-end;
+    }
+    .modal-sheet {
+      width: 100%;
+      max-height: 82%;
+      border-radius: 32px 32px 0 0;
+      background: var(--p-modal-bg);
+      backdrop-filter: blur(32px) saturate(200%);
+      -webkit-backdrop-filter: blur(32px) saturate(200%);
+      border-top: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), 0 -16px 40px rgba(0,0,0,0.35);
+      animation: sheetUp 0.36s cubic-bezier(.22,1,.36,1);
+    }
+    @keyframes sheetUp {
+      from { transform: translateY(42px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* -------- Premium Splash Screen -------- */
+    .splash-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 38%, rgba(56,140,255,0.28), rgba(7,9,19,0.94) 68%);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      transition: opacity 0.65s cubic-bezier(.22,1,.36,1), transform 0.65s cubic-bezier(.22,1,.36,1), filter 0.65s ease;
+    }
+    .phone-theme-light .splash-overlay {
+      background: radial-gradient(circle at 50% 38%, rgba(59,130,246,0.28), rgba(231,238,248,0.96) 68%);
+    }
+    .splash-overlay.exit {
+      opacity: 0;
+      transform: scale(1.08);
+      filter: blur(10px);
+      pointer-events: none;
+    }
+    .splash-logo-wrap {
+      position: relative;
+      width: 126px;
+      height: 126px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .splash-sonar {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(96,165,250,0.55);
+      opacity: 0;
+      animation: sonarExpand 2.1s cubic-bezier(.16,1,.3,1) infinite;
+    }
+    .splash-sonar.delay {
+      animation-delay: 0.7s;
+    }
+    @keyframes sonarExpand {
+      0% { transform: scale(0.75); opacity: 0.8; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+    .splash-badge {
+      width: 108px;
+      height: 108px;
+      border-radius: 34px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(145deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.06) 100%);
+      border: 1px solid rgba(255,255,255,0.38);
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.65), 0 24px 60px rgba(37,99,235,0.38);
+      animation: badgePop 0.85s cubic-bezier(.34,1.56,.64,1) both;
+    }
+    @keyframes badgePop {
+      0% { transform: scale(0.45) rotate(-14deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .splash-badge::after {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(115deg, transparent 36%, rgba(255,255,255,0.55) 50%, transparent 64%);
+      transform: translateX(-100%);
+      animation: sheenSweep 1.6s ease-in-out 0.45s infinite;
+    }
+    @keyframes sheenSweep {
+      0% { transform: translateX(-120%); }
+      55%, 100% { transform: translateX(120%); }
+    }
+    .shield-draw {
+      stroke-dasharray: 120;
+      stroke-dashoffset: 120;
+      animation: drawStroke 1.15s cubic-bezier(.22,1,.36,1) 0.18s forwards;
+    }
+    .shield-check {
+      stroke-dasharray: 32;
+      stroke-dashoffset: 32;
+      animation: drawStroke 0.65s cubic-bezier(.22,1,.36,1) 0.9s forwards;
+    }
+    @keyframes drawStroke {
+      to { stroke-dashoffset: 0; }
+    }
+    .splash-title {
+      animation: titleReveal 0.85s cubic-bezier(.22,1,.36,1) 0.55s both;
+    }
+    @keyframes titleReveal {
+      from { opacity: 0; letter-spacing: 0.28em; transform: translateY(12px); filter: blur(6px); }
+      to { opacity: 1; letter-spacing: -0.02em; transform: translateY(0); filter: blur(0); }
+    }
+    .splash-sub {
+      animation: fadeUp 0.7s cubic-bezier(.22,1,.36,1) 0.85s both;
+    }
+    .splash-bar-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #34d399);
+      animation: barProgress 2.2s cubic-bezier(.22,1,.36,1) 0.2s forwards;
+    }
+    @keyframes barProgress {
+      0% { width: 0%; }
+      60% { width: 78%; }
+      100% { width: 100%; }
+    }
+
+    /* -------- Premium Micro-Animations -------- */
+    .sheen-card {
+      position: relative;
+      overflow: hidden;
+    }
+    .sheen-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.16) 50%, transparent 65%);
+      transform: translateX(-140%);
+      animation: cardSheen 5.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes cardSheen {
+      0%, 62% { transform: translateX(-140%); }
+      100% { transform: translateX(140%); }
+    }
+
+    .ripple-wave {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 2px solid currentColor;
+      pointer-events: none;
+      animation: rippleOut 0.85s cubic-bezier(.16,1,.3,1) forwards;
+    }
+    @keyframes rippleOut {
+      from { transform: scale(0.92); opacity: 0.75; }
+      to { transform: scale(1.68); opacity: 0; }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .tab-animate > * {
+      animation: fadeUp 0.44s cubic-bezier(.22,1,.36,1) both;
+    }
+    .tab-animate > *:nth-child(2) { animation-delay: 0.05s; }
+    .tab-animate > *:nth-child(3) { animation-delay: 0.10s; }
+    .tab-animate > *:nth-child(4) { animation-delay: 0.15s; }
+    .tab-animate > *:nth-child(5) { animation-delay: 0.20s; }
+    .tab-animate > *:nth-child(6) { animation-delay: 0.25s; }
+
+    .nav-indicator {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 6px;
+      width: calc((100% - 12px) / 4);
+      border-radius: 24px;
+      background: var(--p-nav-active);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 4px 12px rgba(0,0,0,0.18);
+      transition: transform 0.42s cubic-bezier(.34,1.38,.64,1);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto flex flex-col lg:flex-row items-center lg:items-start justify-center gap-8">
+
+    <!-- Side control / info panel -->
+    <div class="w-full max-w-sm space-y-4">
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--card-border)] bg-[var(--card)] text-xs text-[var(--muted-foreground)]">
+          <span class="w-2 h-2 rounded-full bg-[var(--success)]"></span>
+          GlassVPN · Android + OpenVPN (.ovpn)
+        </div>
+        <h1 class="text-xl font-semibold tracking-tight text-[var(--foreground)]">iPhone Liquid Glass UI Preview</h1>
+        <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">
+          Interactive preview of the Jetpack Compose Android app built at <code class="text-xs px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--card-border)]">/home/antigravity/GlassVPN</code>.
+          Tap Connect, switch servers, or import any real <strong>.ovpn</strong> file right here to inspect how the parser extracts remote, port, proto, cipher, and embedded certs.
+        </p>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Preview Controls</div>
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-sm">Glass Wallpaper Mode</span>
+          <button id="wallpaperToggle" class="px-3 py-1.5 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--content)] hover:opacity-90 transition cursor-pointer">
+            Switch to Light Glass
+          </button>
+        </div>
+        <div class="flex items-center justify-between gap-3 pt-2 border-t border-[var(--card-border)]">
+          <span class="text-sm">Test real .ovpn parser</span>
+          <button id="quickImportBtn" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+            + Import .ovpn
+          </button>
+        </div>
+        <div class="flex items-center justify-between gap-3 pt-2 border-t border-[var(--card-border)]">
+          <span class="text-sm">Splash Screen Animation</span>
+          <button id="replaySplashBtn" class="px-3 py-1.5 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--content)] hover:opacity-90 transition cursor-pointer">
+            Replay Splash
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2 text-xs text-[var(--muted-foreground)]">
+        <div class="font-medium text-[var(--foreground)] text-sm">Built into the Android project</div>
+        <ul class="space-y-1.5 list-disc pl-4">
+          <li>Kotlin + Jetpack Compose (Material 3) Liquid Glass UI</li>
+          <li>Full <code class="text-[var(--code-foreground)]">.ovpn</code> parser (SAF file picker + paste dialog)</li>
+          <li>Detects <code class="text-[var(--code-foreground)]">&lt;ca&gt;</code>, <code class="text-[var(--code-foreground)]">&lt;cert&gt;</code>, <code class="text-[var(--code-foreground)]">&lt;key&gt;</code>, <code class="text-[var(--code-foreground)]">&lt;tls-auth&gt;</code>, <code class="text-[var(--code-foreground)]">&lt;tls-crypt&gt;</code></li>
+          <li>Android <code class="text-[var(--code-foreground)]">VpnService</code> foreground service + notification</li>
+          <li>Pluggable OpenVPN bridge (<code class="text-[var(--code-foreground)]">de.blinkt.openvpn</code> API)</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Phone Preview -->
+    <div id="phoneFrame" class="phone-frame phone-theme-dark flex flex-col">
+      <!-- Animated aurora mesh -->
+      <div class="aurora-orb aurora-1"></div>
+      <div class="aurora-orb aurora-2"></div>
+      <div class="aurora-orb aurora-3"></div>
+
+      <!-- Subtle specular rim -->
+      <div class="pointer-events-none absolute inset-0 rounded-[44px]" style="border: 1px solid rgba(255,255,255,0.14);"></div>
+
+      <!-- iOS Status Bar & Dynamic Island -->
+      <div class="relative z-20 flex items-center justify-between px-7 pt-4 pb-2 text-xs font-semibold tracking-tight select-none">
+        <span id="statusClock">9:41</span>
+        <!-- Dynamic Island -->
+        <div id="dynamicIsland" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black text-white shadow-lg transition-all duration-300" style="min-width: 112px; justify-content: center;">
+          <span id="islandDot" class="w-2 h-2 rounded-full bg-sky-400 transition-colors"></span>
+          <span id="islandText" class="text-[11px] font-medium tracking-wide whitespace-nowrap">GlassVPN</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="0.8"/><rect x="4" y="5" width="2.5" height="6" rx="0.8"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/><rect x="12" y="0" width="2.5" height="11" rx="0.8"/></svg>
+          <svg width="21" height="11" viewBox="0 0 21 11" fill="none"><rect x="0.7" y="0.7" width="17.6" height="9.6" rx="2.5" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.2"/><rect x="2.4" y="2.4" width="12.5" height="6.2" rx="1.2" fill="currentColor"/><path d="M19.5 3.8v3.4c.6-.3 1-.9 1-1.7s-.4-1.4-1-1.7z" fill="currentColor" fill-opacity="0.55"/></svg>
+        </div>
+      </div>
+
+      <!-- Screen Content Area -->
+      <div class="relative z-10 flex-1 overflow-y-auto scroll-clean px-5 pt-2 pb-28">
+
+        <!-- HOME SCREEN -->
+        <section id="tab-home" class="space-y-4 tab-animate">
+          <!-- Top header -->
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs" style="color: var(--p-muted);">OpenVPN Client</div>
+              <div class="text-xl font-bold tracking-tight flex items-center gap-1.5">
+                GlassVPN
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full glass-pill" style="color: var(--p-muted);">.ovpn</span>
+              </div>
+            </div>
+            <button id="topImportBtn" class="glass-pill px-3 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition">
+              <span>+</span>
+              <span>.ovpn</span>
+            </button>
+          </div>
+
+          <!-- Status badge + Timer -->
+          <div class="text-center pt-1">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill text-xs font-medium">
+              <span id="statusDot" class="w-2 h-2 rounded-full" style="background: var(--status-idle);"></span>
+              <span id="statusLabel">Not Protected · Ready</span>
+            </div>
+            <div id="sessionTimer" class="mt-2.5 text-3xl font-semibold tracking-tight tabular-nums" style="font-variant-numeric: tabular-nums;">00:00:00</div>
+            <div id="statusSubtitle" class="text-xs mt-0.5" style="color: var(--p-muted);">Tap the orb to start OpenVPN tunnel</div>
+          </div>
+
+          <!-- Liquid Glass Connect Orb -->
+          <div class="flex justify-center py-2">
+            <div id="powerOrb" class="orb-shell">
+              <div id="orbHalo" class="orb-halo"></div>
+              <div id="orbRing" class="orb-ring"></div>
+              <button class="orb-core" aria-label="Toggle VPN connection">
+                <svg id="powerIcon" width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="transition: color 0.4s ease;">
+                  <path d="M12 2v10"/>
+                  <path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>
+                </svg>
+                <span id="orbLabel" class="mt-2 text-xs font-semibold tracking-wide uppercase">Connect</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Selected Server Glass Card -->
+          <div id="selectedServerCard" class="glass-card sheen-card rounded-[26px] p-4 flex items-center justify-between gap-3 cursor-pointer transition hover:opacity-95">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="homeFlag" class="w-11 h-11 rounded-2xl glass-pill flex items-center justify-center text-2xl shrink-0">🇸🇬</div>
+              <div class="min-w-0">
+                <div id="homeServerName" class="text-sm font-semibold truncate">Singapore Core (Sample)</div>
+                <div id="homeServerMeta" class="text-xs truncate" style="color: var(--p-muted);">sg1.example.com · UDP 1194</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="homeLatency" class="text-xs font-semibold px-2.5 py-1 rounded-full glass-pill" style="color: var(--status-connected);">42 ms</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--p-muted);"><path d="m9 18 6-6-6-6"/></svg>
+            </div>
+          </div>
+
+          <!-- Rewarded Ad Boost Card -->
+          <div id="rewardBoostCard" class="glass-card rounded-[24px] p-3.5 flex items-center justify-between gap-2.5 cursor-pointer transition hover:opacity-95">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-2xl glass-pill flex items-center justify-center text-lg shrink-0">✨</div>
+              <div class="min-w-0">
+                <div id="boostTitle" class="text-xs font-semibold truncate">Free +30 Min Ad-Free Boost</div>
+                <div id="boostSubtitle" class="text-[11px] truncate" style="color: var(--p-muted);">Watch a test rewarded ad to hide banners</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1.5 rounded-full glass-pill text-[11px] font-bold shrink-0" style="color: var(--status-connected);">▶ +30m</span>
+          </div>
+
+          <!-- Telemetry Grid -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="glass-card rounded-[24px] p-3.5 space-y-1">
+              <div class="flex items-center justify-between text-xs" style="color: var(--p-muted);">
+                <span>Download</span>
+                <span style="color: var(--status-connected);">↓</span>
+              </div>
+              <div id="dlSpeed" class="text-lg font-bold tabular-nums">0.0 <span class="text-xs font-medium" style="color: var(--p-muted);">Mbps</span></div>
+              <div id="dlTotal" class="text-[11px]" style="color: var(--p-subtle);">Total: 0.0 MB</div>
+            </div>
+            <div class="glass-card rounded-[24px] p-3.5 space-y-1">
+              <div class="flex items-center justify-between text-xs" style="color: var(--p-muted);">
+                <span>Upload</span>
+                <span style="color: var(--status-idle);">↑</span>
+              </div>
+              <div id="ulSpeed" class="text-lg font-bold tabular-nums">0.0 <span class="text-xs font-medium" style="color: var(--p-muted);">Mbps</span></div>
+              <div id="ulTotal" class="text-[11px]" style="color: var(--p-subtle);">Total: 0.0 MB</div>
+            </div>
+          </div>
+
+          <!-- Live Throughput Sparkline -->
+          <div class="glass-card rounded-[24px] p-3.5 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium">Live Tunnel Throughput</span>
+              <span id="tunnelIp" class="font-mono text-[11px]" style="color: var(--p-muted);">10.8.0.x · AES-256-GCM</span>
+            </div>
+            <canvas id="speedCanvas" width="320" height="58" class="w-full h-[58px] block"></canvas>
+          </div>
+
+          <!-- AdMob Test Banner Slot -->
+          <div id="bannerAdSlot" class="glass-card rounded-[20px] px-3 py-2 text-center space-y-1">
+            <div class="text-[9px] font-semibold tracking-widest uppercase" style="color: var(--p-subtle);">SPONSORED · TEST MODE</div>
+            <div class="rounded-xl py-2.5 text-xs font-medium" style="background: rgba(56,189,248,0.14); border: 1px dashed rgba(56,189,248,0.45); color: var(--p-text);">
+              AdMob Banner Ad Slot (Test Mode)
+            </div>
+          </div>
+        </section>
+
+        <!-- SERVERS / .OVPN TAB -->
+        <section id="tab-servers" class="hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold tracking-tight">.ovpn Profiles</h2>
+              <p class="text-xs" style="color: var(--p-muted);">Import OpenVPN configs or inspect keys</p>
+            </div>
+            <button id="serversImportBtn" class="glass-card-strong px-3.5 py-2 rounded-2xl text-xs font-semibold cursor-pointer">+ Import</button>
+          </div>
+
+          <!-- Drop / paste card -->
+          <div class="glass-card rounded-[24px] p-3.5 flex items-center justify-between gap-2">
+            <div class="text-xs" style="color: var(--p-muted);">Have an <code class="font-mono">.ovpn</code> file from your VPS?</div>
+            <div class="flex gap-1.5 shrink-0">
+              <button id="pasteOvpnBtn" class="glass-pill px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer">Paste</button>
+              <button id="browseOvpnBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-white cursor-pointer">Browse</button>
+            </div>
+          </div>
+
+          <div id="serverList" class="space-y-2.5"></div>
+        </section>
+
+        <!-- LOGS TAB -->
+        <section id="tab-logs" class="hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold tracking-tight">Tunnel Logs</h2>
+              <p class="text-xs" style="color: var(--p-muted);">OpenVPN handshake &amp; state stream</p>
+            </div>
+            <button id="clearLogsBtn" class="glass-pill px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer">Clear</button>
+          </div>
+          <div id="logsContainer" class="glass-card rounded-[26px] p-3.5 font-mono text-[11px] leading-relaxed space-y-1.5 min-h-[420px] max-h-[540px] overflow-y-auto scroll-clean"></div>
+        </section>
+
+        <!-- SETTINGS TAB -->
+        <section id="tab-settings" class="hidden space-y-4">
+          <div>
+            <h2 class="text-xl font-bold tracking-tight">Settings</h2>
+            <p class="text-xs" style="color: var(--p-muted);">Tunnel policy, DNS &amp; glass theme</p>
+          </div>
+
+          <div class="glass-card rounded-[26px] divide-y" style="border-color: var(--glass-border);">
+            <div class="p-4 flex items-center justify-between gap-3" style="border-color: var(--p-divider);">
+              <div>
+                <div class="text-sm font-medium">Kill Switch Reminder</div>
+                <div class="text-xs" style="color: var(--p-muted);">Android Block-without-VPN shortcut</div>
+              </div>
+              <button class="ios-switch on" data-toggle="killSwitch" aria-label="Kill Switch"></button>
+            </div>
+            <div class="p-4 flex items-center justify-between gap-3" style="border-color: var(--p-divider);">
+              <div>
+                <div class="text-sm font-medium">Auto-Reconnect</div>
+                <div class="text-xs" style="color: var(--p-muted);">Retry tunnel on network switch</div>
+              </div>
+              <button class="ios-switch on" data-toggle="autoReconnect" aria-label="Auto Reconnect"></button>
+            </div>
+            <div class="p-4 flex items-center justify-between gap-3" style="border-color: var(--p-divider);">
+              <div>
+                <div class="text-sm font-medium">IPv6 Leak Protection</div>
+                <div class="text-xs" style="color: var(--p-muted);">Route or block non-tunnel IPv6</div>
+              </div>
+              <button class="ios-switch" data-toggle="ipv6Block" aria-label="IPv6 protection"></button>
+            </div>
+            <div class="p-4 flex items-center justify-between gap-3" style="border-color: var(--p-divider);">
+              <div>
+                <div class="text-sm font-medium">Light Glass Wallpaper</div>
+                <div class="text-xs" style="color: var(--p-muted);">iOS daylight frosted surface</div>
+              </div>
+              <button id="settingsThemeSwitch" class="ios-switch" aria-label="Light glass theme"></button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-[26px] p-4 space-y-2.5">
+            <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--p-muted);">DNS Resolver</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button class="dns-btn glass-pill py-2 rounded-xl text-xs font-semibold cursor-pointer ring-1 ring-sky-400" data-dns="1.1.1.1">1.1.1.1</button>
+              <button class="dns-btn glass-pill py-2 rounded-xl text-xs font-medium cursor-pointer" data-dns="9.9.9.9">9.9.9.9</button>
+              <button class="dns-btn glass-pill py-2 rounded-xl text-xs font-medium cursor-pointer" data-dns="Server">Pushed</button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-[26px] p-4 space-y-1.5 text-xs" style="color: var(--p-muted);">
+            <div class="flex justify-between"><span>Engine Mode</span><span class="font-medium" style="color: var(--p-text);">OpenVPN (.ovpn)</span></div>
+            <div class="flex justify-between"><span>Target Android</span><span class="font-medium" style="color: var(--p-text);">API 35 (Play 36 ready)</span></div>
+            <div class="flex justify-between"><span>Package ID</span><span class="font-mono" style="color: var(--p-text);">com.glassvpn.ovpn</span></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Floating Liquid Glass Bottom Nav Bar -->
+      <div class="absolute bottom-5 left-5 right-5 z-30">
+        <nav class="glass-nav rounded-[30px] p-1.5 grid grid-cols-4 gap-1 relative">
+          <div id="navIndicator" class="nav-indicator"></div>
+          <button class="nav-btn relative z-10 flex flex-col items-center justify-center py-2 rounded-[24px] text-[11px] font-semibold transition cursor-pointer" data-tab="home" data-idx="0">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span class="mt-0.5">VPN</span>
+          </button>
+          <button class="nav-btn relative z-10 flex flex-col items-center justify-center py-2 rounded-[24px] text-[11px] font-medium transition cursor-pointer" data-tab="servers" data-idx="1" style="color: var(--p-muted);">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span class="mt-0.5">Servers</span>
+          </button>
+          <button class="nav-btn relative z-10 flex flex-col items-center justify-center py-2 rounded-[24px] text-[11px] font-medium transition cursor-pointer" data-tab="logs" data-idx="2" style="color: var(--p-muted);">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            <span class="mt-0.5">Logs</span>
+          </button>
+          <button class="nav-btn relative z-10 flex flex-col items-center justify-center py-2 rounded-[24px] text-[11px] font-medium transition cursor-pointer" data-tab="settings" data-idx="3" style="color: var(--p-muted);">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span class="mt-0.5">Settings</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Home Indicator -->
+      <div class="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 w-28 h-1 rounded-full bg-white/40 z-30"></div>
+
+      <!-- Hidden File Input -->
+      <input id="ovpnFileInput" type="file" accept=".ovpn,.conf,.txt" class="hidden" />
+
+      <!-- Paste .ovpn Modal -->
+      <div id="pasteModal" class="modal-backdrop hidden">
+        <div class="modal-sheet p-5 space-y-3 overflow-y-auto scroll-clean">
+          <div class="w-10 h-1 rounded-full bg-white/30 mx-auto"></div>
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold">Import .ovpn Config</h3>
+            <button id="closePasteModal" class="glass-pill px-2.5 py-1 rounded-xl text-xs cursor-pointer">Close</button>
+          </div>
+          <input id="profileNameInput" type="text" placeholder="Profile name (e.g. Mumbai VPS)" class="w-full px-3.5 py-2.5 rounded-2xl text-xs outline-none glass-pill" style="color: var(--p-text);" />
+          <textarea id="ovpnTextInput" rows="7" placeholder="client&#10;dev tun&#10;proto udp&#10;remote your-server.example.com 1194&#10;data-ciphers AES-256-GCM&#10;<ca>...</ca>" class="w-full px-3.5 py-2.5 rounded-2xl text-xs font-mono outline-none glass-pill resize-none" style="color: var(--p-text);"></textarea>
+          <button id="savePasteOvpn" class="w-full py-3 rounded-2xl text-sm font-semibold bg-sky-500 text-white cursor-pointer hover:opacity-95 transition">Parse &amp; Save Profile</button>
+        </div>
+      </div>
+
+      <!-- Config Inspector Modal -->
+      <div id="inspectModal" class="modal-backdrop hidden">
+        <div class="modal-sheet p-5 space-y-3 overflow-y-auto scroll-clean">
+          <div class="w-10 h-1 rounded-full bg-white/30 mx-auto"></div>
+          <div class="flex items-center justify-between">
+            <h3 id="inspectTitle" class="text-base font-bold truncate">Profile Details</h3>
+            <button id="closeInspectModal" class="glass-pill px-2.5 py-1 rounded-xl text-xs cursor-pointer">Close</button>
+          </div>
+          <div id="inspectBody" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Simulated AdMob Rewarded Test Ad Modal -->
+      <div id="rewardAdModal" class="modal-backdrop hidden" style="align-items: center; justify-content: center; padding: 20px;">
+        <div class="glass-card-strong rounded-[28px] p-6 w-full text-center space-y-4">
+          <div class="inline-flex px-3 py-1 rounded-full glass-pill text-[10px] font-semibold tracking-wider uppercase" style="color: var(--status-connecting);">AdMob Test Rewarded Video</div>
+          <div class="text-lg font-bold">Watching Rewarded Ad…</div>
+          <div id="rewardCountdown" class="text-4xl font-bold font-mono tabular-nums" style="color: var(--status-connected);">4s</div>
+          <div class="text-xs" style="color: var(--p-muted);">Complete to earn <strong>+30 min Ad-Free Boost</strong></div>
+          <div class="w-full h-1.5 rounded-full overflow-hidden" style="background: rgba(255,255,255,0.14);">
+            <div id="rewardProgressBar" class="h-full rounded-full" style="width: 0%; background: linear-gradient(90deg,#38bdf8,#34d399); transition: width 0.35s linear;"></div>
+          </div>
+          <button id="cancelRewardAd" class="glass-pill px-4 py-2 rounded-xl text-xs cursor-pointer">Close Early (No Reward)</button>
+        </div>
+      </div>
+
+      <!-- Cinematic Liquid Glass Splash Screen -->
+      <div id="splashOverlay" class="splash-overlay">
+        <div class="aurora-orb aurora-1" style="opacity:0.85;"></div>
+        <div class="aurora-orb aurora-2" style="opacity:0.75;"></div>
+        <div class="relative z-10 flex flex-col items-center">
+          <div class="splash-logo-wrap">
+            <div class="splash-sonar"></div>
+            <div class="splash-sonar delay"></div>
+            <div class="splash-badge">
+              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <defs>
+                  <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#38bdf8"/>
+                    <stop offset="55%" stop-color="#a78bfa"/>
+                    <stop offset="100%" stop-color="#34d399"/>
+                  </linearGradient>
+                </defs>
+                <path class="shield-draw" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="url(#shieldGrad)" stroke-width="1.8"/>
+                <path class="shield-check" d="m9 12 2 2 4-4" stroke="#ffffff" stroke-width="2"/>
+              </svg>
+            </div>
+          </div>
+          <div class="splash-title mt-6 text-3xl font-bold" style="color: var(--p-text);">GlassVPN</div>
+          <div class="splash-sub mt-2 px-3 py-1 rounded-full glass-pill text-[11px] font-medium" style="color: var(--p-muted);">Encrypted · OpenVPN (.ovpn)</div>
+          <div class="splash-sub mt-8 w-40 h-1 rounded-full overflow-hidden" style="background: rgba(255,255,255,0.14);">
+            <div id="splashBarFill" class="splash-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Sample .ovpn Profiles (placeholder endpoints) ----------
+    const sampleProfiles = [
+      {
+        id: 'sg-sample',
+        name: 'Singapore Core (Sample)',
+        flag: '🇸🇬',
+        host: 'sg1.example.com',
+        port: 1194,
+        proto: 'UDP',
+        dev: 'tun',
+        cipher: 'AES-256-GCM',
+        auth: 'SHA256',
+        requiresAuth: false,
+        hasCa: true, hasCert: true, hasKey: true, hasTlsCrypt: true, hasTlsAuth: false,
+        latency: 42,
+        isSample: true,
+        raw: `client\ndev tun\nproto udp\nremote sg1.example.com 1194\nresolv-retry infinite\nnobind\ndata-ciphers AES-256-GCM:CHACHA20-POLY1305\nauth SHA256\n<ca>\n# Placeholder — replace with real .ovpn\n</ca>\n<cert>\n# Client cert\n</cert>\n<key>\n# Client key\n</key>\n<tls-crypt>\n# Static key\n</tls-crypt>`
+      },
+      {
+        id: 'in-sample',
+        name: 'Mumbai Edge (Sample)',
+        flag: '🇮🇳',
+        host: 'in-bom.example.com',
+        port: 443,
+        proto: 'TCP',
+        dev: 'tun',
+        cipher: 'CHACHA20-POLY1305',
+        auth: 'SHA256',
+        requiresAuth: true,
+        hasCa: true, hasCert: false, hasKey: false, hasTlsCrypt: false, hasTlsAuth: true,
+        latency: 28,
+        isSample: true,
+        raw: `client\ndev tun\nproto tcp-client\nremote in-bom.example.com 443\nauth-user-pass\ndata-ciphers CHACHA20-POLY1305\nauth SHA256\n<ca>\n# Placeholder\n</ca>\n<tls-auth>\n# Static key\n</tls-auth>`
+      },
+      {
+        id: 'de-sample',
+        name: 'Frankfurt Privacy (Sample)',
+        flag: '🇩🇪',
+        host: 'de-fra.example.com',
+        port: 1194,
+        proto: 'UDP',
+        dev: 'tun',
+        cipher: 'AES-256-GCM',
+        auth: 'SHA512',
+        requiresAuth: false,
+        hasCa: true, hasCert: true, hasKey: true, hasTlsCrypt: true, hasTlsAuth: false,
+        latency: 118,
+        isSample: true,
+        raw: `client\ndev tun\nproto udp\nremote de-fra.example.com 1194\ncipher AES-256-GCM\nauth SHA512\n<ca>\n# Placeholder\n</ca>\n<cert>\n# Placeholder\n</cert>\n<key>\n# Placeholder\n</key>\n<tls-crypt>\n# Placeholder\n</tls-crypt>`
+      }
+    ];
+
+    let profiles = [...sampleProfiles];
+    let selectedId = profiles[0].id;
+    let vpnState = 'idle'; // 'idle' | 'connecting' | 'connected'
+    let seconds = 0;
+    let totalDl = 0;
+    let totalUl = 0;
+    let timerHandle = null;
+    let speedHistory = Array(28).fill(0);
+    let logs = [];
+    let isLight = false;
+    let connectTimers = [];
+
+    // ---------- .ovpn Parser (mirrors OvpnParser.kt) ----------
+    function parseOvpn(rawText, fallbackName) {
+      const lines = rawText.split(/\r?\n/);
+      let host = 'unknown', port = 1194, proto = 'UDP', dev = 'tun';
+      let cipher = 'AES-256-GCM', auth = 'SHA256', requiresAuth = false;
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#') || line.startsWith(';')) continue;
+        const parts = line.split(/\s+/);
+        const key = parts[0].toLowerCase();
+        if (key === 'remote' && parts.length >= 2) {
+          host = parts[1];
+          if (parts[2] && !isNaN(Number(parts[2]))) port = Number(parts[2]);
+          if (parts[3]) proto = parts[3].toUpperCase().replace('-CLIENT', '');
+        } else if (key === 'port' && parts[1]) {
+          port = Number(parts[1]) || 1194;
+        } else if (key === 'proto' && parts[1]) {
+          proto = parts[1].toUpperCase().replace('-CLIENT', '');
+        } else if (key === 'dev' && parts[1]) {
+          dev = parts[1];
+        } else if (key === 'cipher' && parts[1]) {
+          cipher = parts[1];
+        } else if (key === 'data-ciphers' && parts[1]) {
+          cipher = parts[1].split(':')[0];
+        } else if (key === 'auth' && parts[1]) {
+          auth = parts[1];
+        } else if (key === 'auth-user-pass') {
+          requiresAuth = true;
+        }
+      }
+      const hasCa = /<ca>[\s\S]*?<\/ca>/i.test(rawText);
+      const hasCert = /<cert>[\s\S]*?<\/cert>/i.test(rawText);
+      const hasKey = /<key>[\s\S]*?<\/key>/i.test(rawText);
+      const hasTlsAuth = /<tls-auth>[\s\S]*?<\/tls-auth>/i.test(rawText);
+      const hasTlsCrypt = /<tls-crypt(-v2)?>[\s\S]*?<\/tls-crypt(-v2)?>/i.test(rawText);
+
+      return {
+        id: 'custom-' + Date.now(),
+        name: fallbackName.replace(/\.ovpn$/i, '') || host,
+        flag: '📄',
+        host, port, proto, dev, cipher, auth, requiresAuth,
+        hasCa, hasCert, hasKey, hasTlsAuth, hasTlsCrypt,
+        latency: 35 + Math.floor(Math.random() * 55),
+        isSample: false,
+        raw: rawText
+      };
+    }
+
+    function addLog(tag, msg) {
+      const now = new Date();
+      const ts = now.toTimeString().slice(0, 8);
+      logs.push({ ts, tag, msg });
+      if (logs.length > 80) logs.shift();
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const el = document.getElementById('logsContainer');
+      if (logs.length === 0) {
+        el.innerHTML = `<div style="color: var(--p-subtle);" class="py-16 text-center">No logs yet. Tap Connect to start OpenVPN handshake.</div>`;
+        return;
+      }
+      const colors = { INFO: '#60a5fa', OK: '#34d399', WARN: '#fbbf24', TLS: '#c084fc' };
+      el.innerHTML = logs.map(l => `
+        <div class="flex gap-2">
+          <span style="color: var(--p-subtle);">${l.ts}</span>
+          <span style="color: ${colors[l.tag] || '#94a3b8'};" class="font-semibold shrink-0">[${l.tag}]</span>
+          <span style="color: var(--p-text);" class="break-words">${escapeHtml(l.msg)}</span>
+        </div>
+      `).join('');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function currentProfile() {
+      return profiles.find(p => p.id === selectedId) || profiles[0];
+    }
+
+    function renderHomeProfile() {
+      const p = currentProfile();
+      document.getElementById('homeFlag').textContent = p.flag;
+      document.getElementById('homeServerName').textContent = p.name;
+      document.getElementById('homeServerMeta').textContent = `${p.host} · ${p.proto} ${p.port}`;
+      document.getElementById('homeLatency').textContent = `${p.latency} ms`;
+      document.getElementById('tunnelIp').textContent = vpnState === 'connected'
+        ? `10.8.0.14 · ${p.cipher}`
+        : `${p.proto} ${p.port} · ${p.cipher}`;
+    }
+
+    function renderServers() {
+      const list = document.getElementById('serverList');
+      list.innerHTML = profiles.map(p => {
+        const active = p.id === selectedId;
+        return `
+          <div class="glass-card rounded-[24px] p-3.5 flex items-center justify-between gap-2 transition ${active ? 'ring-2 ring-sky-400/80' : ''}">
+            <button class="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer" onclick="selectServer('${p.id}')">
+              <div class="w-10 h-10 rounded-2xl glass-pill flex items-center justify-center text-xl shrink-0">${p.flag}</div>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold truncate">${escapeHtml(p.name)}</div>
+                <div class="text-xs truncate" style="color: var(--p-muted);">${escapeHtml(p.host)} · ${p.proto} ${p.port}</div>
+                <div class="flex flex-wrap gap-1 mt-1">
+                  <span class="text-[10px] px-1.5 py-0.5 rounded-full glass-pill">${escapeHtml(p.cipher)}</span>
+                  ${p.hasCa ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full glass-pill" style="color: var(--status-connected);">CA</span>` : ''}
+                  ${p.hasTlsCrypt ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full glass-pill" style="color: #c084fc;">tls-crypt</span>` : ''}
+                  ${p.requiresAuth ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full glass-pill" style="color: var(--status-connecting);">auth</span>` : ''}
+                </div>
+              </div>
+            </button>
+            <button onclick="inspectServer('${p.id}')" class="glass-pill px-2.5 py-1.5 rounded-xl text-[11px] font-medium shrink-0 cursor-pointer">Inspect</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.selectServer = function(id) {
+      selectedId = id;
+      renderHomeProfile();
+      renderServers();
+      addLog('INFO', `Selected profile: ${currentProfile().name}`);
+      switchTab('home');
+    };
+
+    window.inspectServer = function(id) {
+      const p = profiles.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('inspectTitle').textContent = p.name;
+      document.getElementById('inspectBody').innerHTML = `
+        <div class="glass-pill rounded-2xl p-3 space-y-1.5">
+          <div class="flex justify-between"><span style="color: var(--p-muted);">Remote</span><span class="font-mono">${escapeHtml(p.host)}:${p.port}</span></div>
+          <div class="flex justify-between"><span style="color: var(--p-muted);">Protocol</span><span class="font-mono">${escapeHtml(p.proto)} / ${escapeHtml(p.dev)}</span></div>
+          <div class="flex justify-between"><span style="color: var(--p-muted);">Cipher</span><span class="font-mono">${escapeHtml(p.cipher)}</span></div>
+          <div class="flex justify-between"><span style="color: var(--p-muted);">Auth Digest</span><span class="font-mono">${escapeHtml(p.auth)}</span></div>
+          <div class="flex justify-between"><span style="color: var(--p-muted);">Credentials</span><span>${p.requiresAuth ? 'Username / Password required' : 'Certificate-based'}</span></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="glass-pill rounded-xl py-2">${p.hasCa ? '✅' : '—'} CA</div>
+          <div class="glass-pill rounded-xl py-2">${p.hasCert ? '✅' : '—'} Cert</div>
+          <div class="glass-pill rounded-xl py-2">${p.hasKey ? '✅' : '—'} Key</div>
+          <div class="glass-pill rounded-xl py-2">${p.hasTlsAuth ? '✅' : '—'} tls-auth</div>
+          <div class="glass-pill rounded-xl py-2">${p.hasTlsCrypt ? '✅' : '—'} tls-crypt</div>
+          <div class="glass-pill rounded-xl py-2">${p.isSample ? 'Demo' : 'Imported'}</div>
+        </div>
+        <pre class="glass-pill rounded-2xl p-3 font-mono text-[10px] overflow-x-auto max-h-40">${escapeHtml(p.raw.slice(0, 700))}${p.raw.length > 700 ? '\n…' : ''}</pre>
+      `;
+      document.getElementById('inspectModal').classList.remove('hidden');
+    };
+
+    // ---------- Connection State Machine ----------
+    function updateVpnUi() {
+      const frame = document.getElementById('phoneFrame');
+      const ring = document.getElementById('orbRing');
+      const halo = document.getElementById('orbHalo');
+      const icon = document.getElementById('powerIcon');
+      const label = document.getElementById('orbLabel');
+      const statusDot = document.getElementById('statusDot');
+      const statusLabel = document.getElementById('statusLabel');
+      const subtitle = document.getElementById('statusSubtitle');
+      const islandDot = document.getElementById('islandDot');
+      const islandText = document.getElementById('islandText');
+
+      frame.classList.remove('state-connected', 'state-connecting');
+      ring.classList.remove('connected', 'connecting');
+      halo.classList.remove('connected', 'connecting');
+
+      if (vpnState === 'idle') {
+        icon.style.color = 'var(--p-text)';
+        label.textContent = 'Connect';
+        statusDot.style.background = 'var(--status-idle)';
+        statusLabel.textContent = 'Not Protected · Ready';
+        subtitle.textContent = 'Tap the orb to start OpenVPN tunnel';
+        islandDot.style.background = '#60a5fa';
+        islandText.textContent = 'GlassVPN';
+      } else if (vpnState === 'connecting') {
+        frame.classList.add('state-connecting');
+        ring.classList.add('connecting');
+        halo.classList.add('connecting');
+        icon.style.color = 'var(--status-connecting)';
+        label.textContent = 'Wait…';
+        statusDot.style.background = 'var(--status-connecting)';
+        statusLabel.textContent = 'Connecting · Handshake';
+        subtitle.textContent = `Negotiating TLS with ${currentProfile().host}`;
+        islandDot.style.background = '#fbbf24';
+        islandText.textContent = 'Connecting';
+      } else {
+        frame.classList.add('state-connected');
+        ring.classList.add('connected');
+        halo.classList.add('connected');
+        icon.style.color = 'var(--status-connected)';
+        label.textContent = 'Active';
+        statusDot.style.background = 'var(--status-connected)';
+        statusLabel.textContent = 'Protected · Encrypted';
+        subtitle.textContent = `Simulated tunnel · ${currentProfile().proto} ${currentProfile().port}`;
+        islandDot.style.background = '#34d399';
+        islandText.textContent = 'VPN On';
+      }
+      renderHomeProfile();
+    }
+
+    function spawnRipple(color) {
+      const orb = document.getElementById('powerOrb');
+      for (let i = 0; i < 2; i++) {
+        setTimeout(() => {
+          const wave = document.createElement('div');
+          wave.className = 'ripple-wave';
+          wave.style.color = color;
+          orb.appendChild(wave);
+          setTimeout(() => wave.remove(), 900);
+        }, i * 180);
+      }
+    }
+
+    function toggleVpn() {
+      connectTimers.forEach(clearTimeout);
+      connectTimers = [];
+      if (vpnState === 'idle') {
+        const p = currentProfile();
+        vpnState = 'connecting';
+        spawnRipple('#fbbf24');
+        updateVpnUi();
+        addLog('INFO', `Starting OpenVPN profile: ${p.name}`);
+        connectTimers.push(setTimeout(() => addLog('INFO', `RESOLVE ${p.host}:${p.port} (${p.proto})`), 350));
+        connectTimers.push(setTimeout(() => addLog('TLS', `TLS Handshake · ${p.cipher} / ${p.auth}`), 850));
+        connectTimers.push(setTimeout(() => {
+          vpnState = 'connected';
+          seconds = 0;
+          spawnRipple('#34d399');
+          addLog('OK', `ASSIGN_IP 10.8.0.14 · Initialization Sequence Completed`);
+          updateVpnUi();
+          startTelemetry();
+        }, 1450));
+      } else {
+        stopTelemetry();
+        vpnState = 'idle';
+        spawnRipple('#60a5fa');
+        seconds = 0;
+        totalDl = 0;
+        totalUl = 0;
+        speedHistory = Array(28).fill(0);
+        document.getElementById('sessionTimer').textContent = '00:00:00';
+        document.getElementById('dlSpeed').innerHTML = `0.0 <span class="text-xs font-medium" style="color: var(--p-muted);">Mbps</span>`;
+        document.getElementById('ulSpeed').innerHTML = `0.0 <span class="text-xs font-medium" style="color: var(--p-muted);">Mbps</span>`;
+        document.getElementById('dlTotal').textContent = 'Total: 0.0 MB';
+        document.getElementById('ulTotal').textContent = 'Total: 0.0 MB';
+        addLog('WARN', 'Tunnel disconnected by user.');
+        updateVpnUi();
+        drawSparkline();
+      }
+    }
+
+    function startTelemetry() {
+      stopTelemetry();
+      timerHandle = setInterval(() => {
+        seconds++;
+        const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
+        const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+        const s = String(seconds % 60).padStart(2, '0');
+        document.getElementById('sessionTimer').textContent = `${h}:${m}:${s}`;
+        if (vpnState === 'connected') {
+          document.getElementById('islandText').textContent = `${m}:${s}`;
+        }
+        const dl = 18 + Math.random() * 42;
+        const ul = 5 + Math.random() * 14;
+        totalDl += dl / 8;
+        totalUl += ul / 8;
+        document.getElementById('dlSpeed').innerHTML = `${dl.toFixed(1)} <span class="text-xs font-medium" style="color: var(--p-muted);">Mbps</span>`;
+        document.getElementById('ulSpeed').innerHTML = `${ul.toFixed(1)} <span class="text-xs font-medium" style="color: var(--p-muted);">Mbps</span>`;
+        document.getElementById('dlTotal').textContent = `Total: ${totalDl.toFixed(1)} MB`;
+        document.getElementById('ulTotal').textContent = `Total: ${totalUl.toFixed(1)} MB`;
+        speedHistory.push(dl);
+        speedHistory.shift();
+        drawSparkline();
+      }, 1000);
+    }
+
+    function stopTelemetry() {
+      if (timerHandle) {
+        clearInterval(timerHandle);
+        timerHandle = null;
+      }
+    }
+
+    function drawSparkline() {
+      const canvas = document.getElementById('speedCanvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const maxVal = Math.max(60, ...speedHistory);
+      const accent = vpnState === 'connected' ? (isLight ? '#059669' : '#34d399') : (isLight ? '#2563eb' : '#60a5fa');
+
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, vpnState === 'connected' ? 'rgba(52,211,153,0.34)' : 'rgba(96,165,250,0.22)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+      ctx.beginPath();
+      speedHistory.forEach((val, idx) => {
+        const x = (idx / (speedHistory.length - 1)) * w;
+        const y = h - 4 - (val / maxVal) * (h - 10);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+
+    // ---------- Navigation ----------
+    function switchTab(tab) {
+      ['home', 'servers', 'logs', 'settings'].forEach(id => {
+        const el = document.getElementById(`tab-${id}`);
+        const isActive = id === tab;
+        el.classList.toggle('hidden', !isActive);
+        if (isActive) {
+          el.classList.remove('tab-animate');
+          void el.offsetWidth;
+          el.classList.add('tab-animate');
+        }
+      });
+      const indicator = document.getElementById('navIndicator');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.style.color = active ? 'var(--p-text)' : 'var(--p-muted)';
+        btn.style.fontWeight = active ? '600' : '500';
+        if (active && indicator) {
+          const idx = Number(btn.dataset.idx || 0);
+          indicator.style.transform = `translateX(${idx * 100}%)`;
+        }
+      });
+    }
+
+    // ---------- Splash Screen Playback ----------
+    let splashTimeout = null;
+    function playSplash() {
+      const overlay = document.getElementById('splashOverlay');
+      if (!overlay) return;
+      if (splashTimeout) clearTimeout(splashTimeout);
+      const clone = overlay.cloneNode(true);
+      clone.classList.remove('exit');
+      overlay.parentNode.replaceChild(clone, overlay);
+      splashTimeout = setTimeout(() => {
+        clone.classList.add('exit');
+      }, 2400);
+    }
+
+    // ---------- Theme Switch ----------
+    function setLightMode(light) {
+      isLight = light;
+      const frame = document.getElementById('phoneFrame');
+      frame.classList.toggle('phone-theme-light', light);
+      frame.classList.toggle('phone-theme-dark', !light);
+      document.getElementById('wallpaperToggle').textContent = light ? 'Switch to Dark Glass' : 'Switch to Light Glass';
+      document.getElementById('settingsThemeSwitch').classList.toggle('on', light);
+      drawSparkline();
+    }
+
+    // ---------- Event Wiring ----------
+    document.getElementById('powerOrb').addEventListener('click', toggleVpn);
+    document.getElementById('selectedServerCard').addEventListener('click', () => switchTab('servers'));
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+    document.getElementById('wallpaperToggle').addEventListener('click', () => setLightMode(!isLight));
+    document.getElementById('settingsThemeSwitch').addEventListener('click', () => setLightMode(!isLight));
+    document.getElementById('replaySplashBtn').addEventListener('click', playSplash);
+
+    document.querySelectorAll('.ios-switch[data-toggle]').forEach(sw => {
+      sw.addEventListener('click', () => {
+        sw.classList.toggle('on');
+        addLog('INFO', `${sw.dataset.toggle} → ${sw.classList.contains('on') ? 'enabled' : 'disabled'}`);
+      });
+    });
+
+    document.querySelectorAll('.dns-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.dns-btn').forEach(b => b.classList.remove('ring-1', 'ring-sky-400', 'font-semibold'));
+        btn.classList.add('ring-1', 'ring-sky-400', 'font-semibold');
+        addLog('INFO', `DNS resolver updated to ${btn.dataset.dns}`);
+      });
+    });
+
+    const triggerFileImport = () => document.getElementById('ovpnFileInput').click();
+    document.getElementById('topImportBtn').addEventListener('click', triggerFileImport);
+    document.getElementById('serversImportBtn').addEventListener('click', triggerFileImport);
+    document.getElementById('browseOvpnBtn').addEventListener('click', triggerFileImport);
+    document.getElementById('quickImportBtn').addEventListener('click', triggerFileImport);
+
+    document.getElementById('ovpnFileInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const parsed = parseOvpn(String(reader.result || ''), file.name);
+        profiles.unshift(parsed);
+        selectedId = parsed.id;
+        renderServers();
+        renderHomeProfile();
+        addLog('OK', `Imported ${file.name} → ${parsed.host}:${parsed.port} (${parsed.proto})`);
+        switchTab('servers');
+        inspectServer(parsed.id);
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('pasteOvpnBtn').addEventListener('click', () => document.getElementById('pasteModal').classList.remove('hidden'));
+    document.getElementById('closePasteModal').addEventListener('click', () => document.getElementById('pasteModal').classList.add('hidden'));
+    document.getElementById('closeInspectModal').addEventListener('click', () => document.getElementById('inspectModal').classList.add('hidden'));
+
+    document.getElementById('savePasteOvpn').addEventListener('click', () => {
+      const raw = document.getElementById('ovpnTextInput').value.trim();
+      const name = document.getElementById('profileNameInput').value.trim() || 'Custom .ovpn';
+      if (!raw) return;
+      const parsed = parseOvpn(raw, name);
+      profiles.unshift(parsed);
+      selectedId = parsed.id;
+      document.getElementById('ovpnTextInput').value = '';
+      document.getElementById('profileNameInput').value = '';
+      document.getElementById('pasteModal').classList.add('hidden');
+      renderServers();
+      renderHomeProfile();
+      addLog('OK', `Saved pasted profile: ${parsed.name} (${parsed.host}:${parsed.port})`);
+      switchTab('servers');
+    });
+
+    document.getElementById('clearLogsBtn').addEventListener('click', () => {
+      logs = [];
+      renderLogs();
+    });
+
+    // ---------- Rewarded Ad Boost System ----------
+    let boostSecondsRemaining = 0;
+    let boostInterval = null;
+    let rewardAdTimer = null;
+
+    function updateBoostUi() {
+      const title = document.getElementById('boostTitle');
+      const sub = document.getElementById('boostSubtitle');
+      const banner = document.getElementById('bannerAdSlot');
+      if (boostSecondsRemaining > 0) {
+        const m = String(Math.floor(boostSecondsRemaining / 60)).padStart(2, '0');
+        const s = String(boostSecondsRemaining % 60).padStart(2, '0');
+        title.textContent = 'Ad-Free Boost Active';
+        sub.textContent = `${m}:${s} remaining · Banners hidden (tap to stack)`;
+        banner.classList.add('hidden');
+      } else {
+        title.textContent = 'Free +30 Min Ad-Free Boost';
+        sub.textContent = 'Watch a test rewarded ad to hide banners';
+        banner.classList.remove('hidden');
+      }
+    }
+
+    function startBoostCountdown() {
+      if (boostInterval) clearInterval(boostInterval);
+      boostInterval = setInterval(() => {
+        if (boostSecondsRemaining > 0) {
+          boostSecondsRemaining--;
+          updateBoostUi();
+        } else {
+          clearInterval(boostInterval);
+          boostInterval = null;
+        }
+      }, 1000);
+    }
+
+    function watchTestRewardAd() {
+      const modal = document.getElementById('rewardAdModal');
+      const cd = document.getElementById('rewardCountdown');
+      const bar = document.getElementById('rewardProgressBar');
+      modal.classList.remove('hidden');
+      let left = 4;
+      cd.textContent = `${left}s`;
+      bar.style.width = '10%';
+      if (rewardAdTimer) clearInterval(rewardAdTimer);
+      rewardAdTimer = setInterval(() => {
+        left--;
+        bar.style.width = `${((4 - left) / 4) * 100}%`;
+        if (left > 0) {
+          cd.textContent = `${left}s`;
+        } else {
+          clearInterval(rewardAdTimer);
+          rewardAdTimer = null;
+          modal.classList.add('hidden');
+          boostSecondsRemaining += 1800;
+          updateBoostUi();
+          startBoostCountdown();
+          addLog('OK', 'Rewarded Test Ad complete → +30 min Ad-Free Boost granted!');
+        }
+      }, 1000);
+    }
+
+    document.getElementById('rewardBoostCard').addEventListener('click', watchTestRewardAd);
+    document.getElementById('cancelRewardAd').addEventListener('click', () => {
+      if (rewardAdTimer) { clearInterval(rewardAdTimer); rewardAdTimer = null; }
+      document.getElementById('rewardAdModal').classList.add('hidden');
+      addLog('WARN', 'Rewarded Ad closed early (no reward granted).');
+    });
+
+    // Init
+    addLog('INFO', 'GlassVPN initialized (preview UI mode).');
+    addLog('INFO', 'AdMob Test IDs loaded (Banner, Interstitial, Rewarded).');
+    renderHomeProfile();
+    renderServers();
+    renderLogs();
+    drawSparkline();
+    updateBoostUi();
+    playSplash();
+  </script>
+</body>
+</html>

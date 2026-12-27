@@ -1,0 +1,240 @@
+package com.glassvpn.ovpn
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.net.VpnService
+import android.os.Build
+import android.os.Bundle
+import android.provider.OpenableColumns
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.glassvpn.ovpn.ads.AdMobManager
+import com.glassvpn.ovpn.data.VpnStatus
+import com.glassvpn.ovpn.ui.GlassVpnViewModel
+import com.glassvpn.ovpn.ui.components.AuroraBackground
+import com.glassvpn.ovpn.ui.components.FloatingGlassNavBar
+import com.glassvpn.ovpn.ui.components.GlassTab
+import com.glassvpn.ovpn.ui.screens.GlassSplashScreen
+import com.glassvpn.ovpn.ui.screens.HomeScreen
+import com.glassvpn.ovpn.ui.screens.LogsScreen
+import com.glassvpn.ovpn.ui.screens.ServersScreen
+import com.glassvpn.ovpn.ui.screens.SettingsScreen
+import com.glassvpn.ovpn.ui.theme.GlassVpnTheme
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: GlassVpnViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        // Initialize Google AdMob SDK with official test IDs
+        AdMobManager.initialize(this)
+
+        handleIncomingOvpnIntent(intent)
+
+        setContent {
+            val state by viewModel.uiState.collectAsState()
+            var currentTab by remember { mutableStateOf(GlassTab.HOME) }
+
+            val notifLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission()
+            ) { /* optional notification permission */ }
+
+            val vpnPrepareLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.StartActivityForResult()
+            ) { result ->
+                if (result.resultCode == RESULT_OK) {
+                    viewModel.toggleConnection()
+                } else {
+                    viewModel.logAdEvent("WARN", "VPN permission denied by user.")
+                }
+            }
+
+            val ovpnPickerLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocument()
+            ) { uri: Uri? ->
+                uri?.let { importFromUri(it) }
+            }
+
+            val launchToggle: () -> Unit = {
+                if (state.vpnStatus == VpnStatus.DISCONNECTED || state.vpnStatus == VpnStatus.ERROR) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    val prepareIntent = VpnService.prepare(this)
+                    if (prepareIntent != null) {
+                        vpnPrepareLauncher.launch(prepareIntent)
+                    } else {
+                        viewModel.toggleConnection()
+                    }
+                } else {
+                    viewModel.disconnect()
+                    if (!state.isBoostActive) {
+                        AdMobManager.showInterstitialIfReady(this)
+                    }
+                }
+            }
+
+            val launchRewardAd: () -> Unit = {
+                AdMobManager.showRewardedAd(
+                    activity = this,
+                    onRewardEarned = { _, _ ->
+                        viewModel.grantRewardBoost(minutes = 30)
+                    },
+                    onUnavailable = {
+                        viewModel.logAdEvent("WARN", "Test rewarded ad loading — try again in a moment.")
+                    }
+                )
+            }
+
+            LaunchedEffect(state.statusMessage) {
+                state.statusMessage?.let {
+                    Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show()
+                    viewModel.clearMessage()
+                }
+            }
+
+            GlassVpnTheme(isLight = state.isLightGlass) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    // Main App Shell
+                    AuroraBackground(status = state.vpnStatus)
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .windowInsetsPadding(WindowInsets.safeDrawing)
+                    ) {
+                        AnimatedContent(
+                            targetState = currentTab,
+                            transitionSpec = {
+                                (fadeIn(tween(260)) + slideInVertically(tween(260)) { it / 16 }) togetherWith
+                                    fadeOut(tween(180))
+                            },
+                            label = "tabTransition"
+                        ) { tab ->
+                            when (tab) {
+                                GlassTab.HOME -> HomeScreen(
+                                    state = state,
+                                    onToggleConnection = launchToggle,
+                                    onOpenServers = { currentTab = GlassTab.SERVERS },
+                                    onImportOvpn = { ovpnPickerLauncher.launch(arrayOf("*/*")) },
+                                    onWatchRewardAd = launchRewardAd
+                                )
+                                GlassTab.SERVERS -> ServersScreen(
+                                    state = state,
+                                    onSelectProfile = {
+                                        viewModel.selectProfile(it)
+                                        currentTab = GlassTab.HOME
+                                    },
+                                    onDeleteProfile = { viewModel.deleteProfile(it) },
+                                    onBrowseOvpn = { ovpnPickerLauncher.launch(arrayOf("*/*")) },
+                                    onPasteOvpn = { raw, name -> viewModel.importOvpnConfig(raw, name) }
+                                )
+                                GlassTab.LOGS -> LogsScreen(
+                                    state = state,
+                                    onClearLogs = { viewModel.clearLogs() }
+                                )
+                                GlassTab.SETTINGS -> SettingsScreen(
+                                    state = state,
+                                    onToggleAutoReconnect = { viewModel.toggleAutoReconnect() },
+                                    onToggleBlockIpv6 = { viewModel.toggleBlockIpv6() },
+                                    onToggleKillSwitchReminder = { viewModel.toggleKillSwitchReminder() },
+                                    onToggleLightGlass = { viewModel.toggleLightGlass() },
+                                    onSelectDns = { viewModel.selectDns(it) },
+                                    onWatchRewardAd = launchRewardAd,
+                                    onShowTestInterstitial = {
+                                        AdMobManager.showInterstitialIfReady(
+                                            activity = this@MainActivity,
+                                            bypassCooldown = true
+                                        )
+                                    },
+                                    onReplaySplash = { viewModel.replaySplash() }
+                                )
+                            }
+                        }
+
+                        FloatingGlassNavBar(
+                            selectedTab = currentTab,
+                            onSelect = { currentTab = it },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 14.dp)
+                        )
+                    }
+
+                    // Premium Animated Splash Screen Overlay
+                    AnimatedVisibility(
+                        visible = state.showSplash,
+                        enter = fadeIn(tween(260)),
+                        exit = fadeOut(tween(550)) + scaleOut(targetScale = 1.06f, animationSpec = tween(550))
+                    ) {
+                        GlassSplashScreen(onFinished = { viewModel.dismissSplash() })
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingOvpnIntent(intent)
+    }
+
+    private fun handleIncomingOvpnIntent(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_VIEW) {
+            intent.data?.let { importFromUri(it) }
+        }
+    }
+
+    private fun importFromUri(uri: Uri) {
+        runCatching {
+            val content = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                ?: return
+            val name = queryDisplayName(uri) ?: "Imported.ovpn"
+            viewModel.importOvpnConfig(content, name)
+        }.onFailure {
+            viewModel.logAdEvent("WARN", "Unable to read .ovpn file: ${it.localizedMessage}")
+        }
+    }
+
+    private fun queryDisplayName(uri: Uri): String? {
+        return contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }
+}

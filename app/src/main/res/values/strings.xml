@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">GlassVPN</string>
+    <string name="vpn_channel_name">VPN Tunnel Status</string>
+    <string name="vpn_channel_desc">Shows live encrypted OpenVPN tunnel status and disconnect action.</string>
+</resources>
