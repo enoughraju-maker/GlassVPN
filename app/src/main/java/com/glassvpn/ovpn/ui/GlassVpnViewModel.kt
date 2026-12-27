@@ -60,8 +60,11 @@ data class GlassVpnUiState(
     val remoteRewardedEnabled: Boolean = true,
     val remoteRewardBoostMinutes: Int = 30,
     val remotePrivacyPolicyUrl: String? = null,
-    val remoteSupportEmail: String = "support@glassvpn.app",
+    val remoteSupportEmail: String = "enoughraju@gmail.com",
     val remoteAppNotice: String = "",
+    val remoteMaintenanceMode: Boolean = false,
+    val remoteMaintenanceMessage: String = "GlassVPN is undergoing quick maintenance. Please try again soon.",
+    val remoteMinVersionCode: Int = 1,
     val statusMessage: String? = null
 ) {
     val allProfiles: List<OvpnProfile>
@@ -127,6 +130,7 @@ class GlassVpnViewModel(application: Application) : AndroidViewModel(application
 
     private var timerJob: Job? = null
     private var boostTickerJob: Job? = null
+    private var liveSyncJob: Job? = null
     private var lastByteTimestampMs: Long = 0L
 
     private val engineCallback = object : EmbeddedVpnEngine.Callback {
@@ -236,49 +240,79 @@ class GlassVpnViewModel(application: Application) : AndroidViewModel(application
             val countries = cachedOrSeed.servers.map { it.countryShort }.distinct().size
             addLog("OK", "Loaded ${cachedOrSeed.servers.size} servers across $countries countries.")
         }
-        syncRemoteAdminConfig()
+        refreshRemoteConfig()
         refreshVpnGateServers(silent = true)
     }
 
     override fun onCleared() {
+        stopLiveSync()
         EmbeddedVpnEngine.detach()
         super.onCleared()
     }
 
-    private fun syncRemoteAdminConfig() {
+    fun startLiveSync() {
+        if (liveSyncJob?.isActive == true) return
+        val baseUrl = BuildConfig.ADMIN_API_BASE_URL
+        liveSyncJob = viewModelScope.launch {
+            RemoteConfigClient.observeLiveUpdates(
+                baseUrl = baseUrl,
+                onConfig = { cfg -> applyRemoteConfig(cfg) },
+                onServers = { adminServers -> applyAdminServers(adminServers) }
+            )
+        }
+    }
+
+    fun stopLiveSync() {
+        liveSyncJob?.cancel()
+        liveSyncJob = null
+    }
+
+    fun refreshRemoteConfig() {
         val baseUrl = BuildConfig.ADMIN_API_BASE_URL
         viewModelScope.launch {
-            val remoteCfg = RemoteConfigClient.fetchConfig(baseUrl)
-            if (remoteCfg != null) {
-                AdMobManager.applyRemoteOverrides(
-                    bannerId = remoteCfg.admobBannerId,
-                    interstitialId = remoteCfg.admobInterstitialId,
-                    rewardedId = remoteCfg.admobRewardedId,
-                    cooldownSec = remoteCfg.interstitialCooldownSec
-                )
-                _uiState.update {
-                    it.copy(
-                        remoteAdsEnabled = remoteCfg.adsEnabled,
-                        remoteBannerEnabled = remoteCfg.bannerEnabled,
-                        remoteInterstitialEnabled = remoteCfg.interstitialEnabled,
-                        remoteRewardedEnabled = remoteCfg.rewardedEnabled,
-                        remoteRewardBoostMinutes = remoteCfg.rewardBoostMinutes,
-                        remotePrivacyPolicyUrl = remoteCfg.privacyPolicyUrl,
-                        remoteAppNotice = remoteCfg.appNotice
-                    )
-                }
+            RemoteConfigClient.fetchConfig(baseUrl)?.let { applyRemoteConfig(it) }
+            applyAdminServers(RemoteConfigClient.fetchPublishedServers(baseUrl))
+        }
+    }
+
+    private fun applyRemoteConfig(remoteCfg: com.glassvpn.ovpn.data.RemoteAppConfig) {
+        AdMobManager.applyRemoteOverrides(
+            bannerId = remoteCfg.admobBannerId,
+            interstitialId = remoteCfg.admobInterstitialId,
+            rewardedId = remoteCfg.admobRewardedId,
+            cooldownSec = remoteCfg.interstitialCooldownSec,
+            context = getApplication()
+        )
+        _uiState.update {
+            it.copy(
+                remoteAdsEnabled = remoteCfg.adsEnabled,
+                remoteBannerEnabled = remoteCfg.bannerEnabled,
+                remoteInterstitialEnabled = remoteCfg.interstitialEnabled,
+                remoteRewardedEnabled = remoteCfg.rewardedEnabled,
+                remoteRewardBoostMinutes = remoteCfg.rewardBoostMinutes,
+                remotePrivacyPolicyUrl = remoteCfg.privacyPolicyUrl,
+                remoteSupportEmail = remoteCfg.supportEmail ?: "enoughraju@gmail.com",
+                remoteAppNotice = remoteCfg.appNotice,
+                remoteMaintenanceMode = remoteCfg.maintenanceMode,
+                remoteMaintenanceMessage = remoteCfg.maintenanceMessage.ifBlank {
+                    "GlassVPN is undergoing quick maintenance. Please try again soon."
+                },
+                remoteMinVersionCode = remoteCfg.minVersionCode
+            )
+        }
+    }
+
+    private fun applyAdminServers(adminServers: List<OvpnProfile>) {
+        val localCustom = store.loadProfiles().filter { !it.isSample }
+        _uiState.update { s ->
+            val merged = adminServers + localCustom.filterNot { c -> adminServers.any { it.id == c.id } }
+            val keepSelected = s.selectedProfileId?.takeIf { id ->
+                (merged + s.vpnGateServers).any { it.id == id }
             }
-            val adminServers = RemoteConfigClient.fetchPublishedServers(baseUrl)
-            if (adminServers.isNotEmpty()) {
-                _uiState.update { s ->
-                    val merged = adminServers + s.customProfiles.filterNot { c -> adminServers.any { it.id == c.id } }
-                    s.copy(
-                        customProfiles = merged,
-                        selectedProfileId = s.selectedProfileId ?: merged.firstOrNull()?.id
-                    )
-                }
-                addLog("OK", "Loaded ${adminServers.size} featured location(s).")
-            }
+            s.copy(
+                customProfiles = merged,
+                selectedProfileId = keepSelected ?: merged.firstOrNull()?.id ?: s.vpnGateServers.firstOrNull()?.id
+            )
         }
     }
 

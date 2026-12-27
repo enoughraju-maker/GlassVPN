@@ -39,6 +39,7 @@ fun SettingsScreen(
     onWatchRewardAd: () -> Unit,
     onOpenSystemVpnSettings: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
+    onContactSupport: () -> Unit,
     onOpenPrivacyConsent: () -> Unit
 ) {
     val palette = LocalGlassPalette.current
@@ -174,19 +175,39 @@ fun SettingsScreen(
                         )
                     }
                 }
-                GlassPill(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onOpenPrivacyConsent)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        "Ad Privacy Preferences",
-                        color = palette.textMuted,
-                        fontSize = 12.sp,
+                    GlassPill(
                         modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(vertical = 10.dp)
-                    )
+                            .weight(1f)
+                            .clickable(onClick = onContactSupport)
+                    ) {
+                        Text(
+                            "Contact Support",
+                            color = palette.textPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(vertical = 10.dp)
+                        )
+                    }
+                    GlassPill(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(onClick = onOpenPrivacyConsent)
+                    ) {
+                        Text(
+                            "Ad Privacy",
+                            color = palette.textMuted,
+                            fontSize = 12.sp,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(vertical = 10.dp)
+                        )
+                    }
                 }
             }
         }

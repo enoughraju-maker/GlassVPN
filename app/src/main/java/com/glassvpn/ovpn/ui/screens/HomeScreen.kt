@@ -425,6 +425,19 @@ fun HomeScreen(
             }
         }
 
+        // Live minimum-version update prompt controlled by Admin Panel
+        AnimatedVisibility(visible = com.glassvpn.ovpn.BuildConfig.VERSION_CODE < state.remoteMinVersionCode) {
+            GlassSurface(modifier = Modifier.fillMaxWidth(), cornerRadius = 20.dp, strong = true) {
+                Text(
+                    text = "A newer version of GlassVPN is available. Please update for best speed & security.",
+                    color = palette.statusIdle,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                )
+            }
+        }
+
         // AdMob Banner Slot (hidden when Boost is active or disabled from Admin Panel)
         AnimatedVisibility(visible = !state.isBoostActive && state.remoteAdsEnabled && state.remoteBannerEnabled) {
             GlassAdMobBannerSlot()

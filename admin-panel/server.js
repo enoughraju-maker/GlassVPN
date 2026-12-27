@@ -72,59 +72,128 @@ app.get('/api/public/config', async (_req, res) => {
   try {
     const snap = await db.collection('app_config').doc('default').get();
     const data = snap.exists ? snap.data() : {};
-    res.json({
-      adsEnabled: data.adsEnabled ?? DEFAULT_CONFIG.adsEnabled,
-      bannerEnabled: data.bannerEnabled ?? DEFAULT_CONFIG.bannerEnabled,
-      interstitialEnabled: data.interstitialEnabled ?? DEFAULT_CONFIG.interstitialEnabled,
-      rewardedEnabled: data.rewardedEnabled ?? DEFAULT_CONFIG.rewardedEnabled,
-      admobAppId: data.admobAppId || DEFAULT_CONFIG.admobAppId,
-      admobBannerId: data.admobBannerId || DEFAULT_CONFIG.admobBannerId,
-      admobInterstitialId: data.admobInterstitialId || DEFAULT_CONFIG.admobInterstitialId,
-      admobRewardedId: data.admobRewardedId || DEFAULT_CONFIG.admobRewardedId,
-      rewardBoostMinutes: Number(data.rewardBoostMinutes ?? DEFAULT_CONFIG.rewardBoostMinutes),
-      interstitialCooldownSec: Number(data.interstitialCooldownSec ?? DEFAULT_CONFIG.interstitialCooldownSec),
-      privacyPolicyUrl: data.privacyPolicyUrl || DEFAULT_CONFIG.privacyPolicyUrl,
-      supportEmail: data.supportEmail || DEFAULT_CONFIG.supportEmail,
-      appNotice: data.appNotice || '',
-      maintenanceMode: Boolean(data.maintenanceMode),
-      maintenanceMessage: data.maintenanceMessage || DEFAULT_CONFIG.maintenanceMessage,
-      minVersionCode: Number(data.minVersionCode ?? 1),
-      updatedAt: data.updatedAt || null
-    });
+    res.json(serializePublicConfig(data));
   } catch (err) {
     console.error('Failed to read public config:', err);
     res.json({ ...DEFAULT_CONFIG, fallback: true });
   }
 });
 
-// Public active .ovpn server list consumed by the GlassVPN Android app
+function serializePublicConfig(data = {}) {
+  return {
+    adsEnabled: data.adsEnabled ?? DEFAULT_CONFIG.adsEnabled,
+    bannerEnabled: data.bannerEnabled ?? DEFAULT_CONFIG.bannerEnabled,
+    interstitialEnabled: data.interstitialEnabled ?? DEFAULT_CONFIG.interstitialEnabled,
+    rewardedEnabled: data.rewardedEnabled ?? DEFAULT_CONFIG.rewardedEnabled,
+    admobAppId: data.admobAppId || DEFAULT_CONFIG.admobAppId,
+    admobBannerId: data.admobBannerId || DEFAULT_CONFIG.admobBannerId,
+    admobInterstitialId: data.admobInterstitialId || DEFAULT_CONFIG.admobInterstitialId,
+    admobRewardedId: data.admobRewardedId || DEFAULT_CONFIG.admobRewardedId,
+    rewardBoostMinutes: Number(data.rewardBoostMinutes ?? DEFAULT_CONFIG.rewardBoostMinutes),
+    interstitialCooldownSec: Number(data.interstitialCooldownSec ?? DEFAULT_CONFIG.interstitialCooldownSec),
+    privacyPolicyUrl: data.privacyPolicyUrl || DEFAULT_CONFIG.privacyPolicyUrl,
+    supportEmail: data.supportEmail || DEFAULT_CONFIG.supportEmail,
+    appNotice: data.appNotice || '',
+    maintenanceMode: Boolean(data.maintenanceMode),
+    maintenanceMessage: data.maintenanceMessage || DEFAULT_CONFIG.maintenanceMessage,
+    minVersionCode: Number(data.minVersionCode ?? 1),
+    updatedAt: data.updatedAt || null
+  };
+}
+
+function serializePublicServer(doc) {
+  const d = doc.data();
+  return {
+    id: doc.id,
+    name: d.name,
+    countryLong: d.countryLong,
+    countryShort: d.countryShort,
+    host: d.host,
+    ipAddress: d.ipAddress || '',
+    port: d.port,
+    protocol: d.protocol,
+    cipher: d.cipher || 'AES-128-CBC',
+    authDigest: d.authDigest || 'SHA1',
+    pingMs: d.pingMs || 0,
+    speedBps: d.speedBps || 0,
+    source: d.source || 'CUSTOM',
+    ovpnConfig: d.ovpnConfig
+  };
+}
+
+// Public active server list consumed by the GlassVPN Android app
 app.get('/api/public/servers', async (_req, res) => {
   try {
     const snap = await db.collection('vpn_servers').where('enabled', '==', true).limit(100).get();
-    const servers = snap.docs.map((doc) => {
-      const d = doc.data();
-      return {
-        id: doc.id,
-        name: d.name,
-        countryLong: d.countryLong,
-        countryShort: d.countryShort,
-        host: d.host,
-        ipAddress: d.ipAddress || '',
-        port: d.port,
-        protocol: d.protocol,
-        cipher: d.cipher || 'AES-128-CBC',
-        authDigest: d.authDigest || 'SHA1',
-        pingMs: d.pingMs || 0,
-        speedBps: d.speedBps || 0,
-        source: d.source || 'CUSTOM',
-        ovpnConfig: d.ovpnConfig
-      };
-    });
+    const servers = snap.docs.map(serializePublicServer);
     res.json({ count: servers.length, servers });
   } catch (err) {
     console.error('Failed to read public servers:', err);
     res.status(500).json({ error: 'Unable to load published servers.' });
   }
+});
+
+// Shared Firestore live hub for Server-Sent Events (instant push to Android app)
+const sseClients = new Set();
+let latestConfigPayload = serializePublicConfig({});
+let latestServersPayload = { count: 0, servers: [] };
+let liveListenersStarted = false;
+
+function broadcastSse(eventName, payload) {
+  const frame = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
+  for (const client of sseClients) {
+    try {
+      client.write(frame);
+    } catch {
+      sseClients.delete(client);
+    }
+  }
+}
+
+function ensureLiveListeners() {
+  if (liveListenersStarted) return;
+  liveListenersStarted = true;
+  db.collection('app_config').doc('default').onSnapshot(
+    (snap) => {
+      latestConfigPayload = serializePublicConfig(snap.exists ? snap.data() : {});
+      broadcastSse('config', latestConfigPayload);
+    },
+    (err) => console.error('Live config snapshot error:', err)
+  );
+  db.collection('vpn_servers').where('enabled', '==', true).limit(100).onSnapshot(
+    (snap) => {
+      latestServersPayload = { count: snap.size, servers: snap.docs.map(serializePublicServer) };
+      broadcastSse('servers', latestServersPayload);
+    },
+    (err) => console.error('Live servers snapshot error:', err)
+  );
+}
+
+app.get('/api/public/stream', (req, res) => {
+  ensureLiveListeners();
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+
+  res.write(`event: config\ndata: ${JSON.stringify(latestConfigPayload)}\n\n`);
+  res.write(`event: servers\ndata: ${JSON.stringify(latestServersPayload)}\n\n`);
+  sseClients.add(res);
+
+  const keepAlive = setInterval(() => {
+    try {
+      res.write(': ping\n\n');
+    } catch {
+      clearInterval(keepAlive);
+      sseClients.delete(res);
+    }
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(keepAlive);
+    sseClients.delete(res);
+  });
 });
 
 // Parse VPN Gate CSV cleanly on server (bypasses browser CORS)
@@ -159,65 +228,93 @@ function parseOvpnMeta(raw) {
   return { host, port, protocol, cipher, authDigest };
 }
 
-function parseVpnGateCsv(csvText, limit = 50) {
-  const servers = [];
-  for (const rawLine of csvText.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith('*') || line.startsWith('#')) continue;
-    const cols = line.split(',');
-    if (cols.length < 15) continue;
-    const hostName = cols[0].trim();
-    const ipAddress = cols[1].trim();
-    const score = Number(cols[2].trim()) || 0;
-    const pingMs = Math.max(1, Number(cols[3].trim()) || 999);
-    const speedBps = Number(cols[4].trim()) || 0;
-    const countryLong = cols[5].trim() || 'Global';
-    const countryShort = cols[6].trim().toUpperCase().slice(0, 8);
-    const sessions = Number(cols[7].trim()) || 0;
-    const b64 = cols[14].trim();
-    if (!ipAddress || !b64) continue;
+function parseVpnGateCsv(csvTexts, limit = 100) {
+  const byIp = new Map();
+  for (const csvText of csvTexts) {
+    for (const rawLine of csvText.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('*') || line.startsWith('#')) continue;
+      const cols = line.split(',');
+      if (cols.length < 15) continue;
+      const hostName = cols[0].trim();
+      const ipAddress = cols[1].trim();
+      const score = Number(cols[2].trim()) || 0;
+      const pingMs = Math.max(1, Number(cols[3].trim()) || 999);
+      const speedBps = Number(cols[4].trim()) || 0;
+      const countryLong = (cols[5].trim() || 'Global').replace('Republic of', '').replace('Korea ', 'South Korea').trim() || 'Global';
+      const countryShort = cols[6].trim().toUpperCase().slice(0, 8);
+      const sessions = Number(cols[7].trim()) || 0;
+      const b64 = cols[14].trim();
+      if (!ipAddress || !b64) continue;
 
-    let ovpnConfig = '';
-    try {
-      ovpnConfig = Buffer.from(b64, 'base64').toString('utf8');
-    } catch {
-      continue;
+      const prev = byIp.get(ipAddress);
+      if (prev && prev.score >= score) continue;
+
+      let ovpnConfig = '';
+      try {
+        ovpnConfig = Buffer.from(b64, 'base64').toString('utf8');
+      } catch {
+        continue;
+      }
+      if (!ovpnConfig.includes('remote') || ovpnConfig.length > 120000) continue;
+      const meta = parseOvpnMeta(ovpnConfig);
+      if (!meta.host) continue;
+
+      byIp.set(ipAddress, {
+        key: `${ipAddress}-${meta.port}-${meta.protocol}`,
+        name: `${countryLong} · ${hostName}`,
+        countryLong,
+        countryShort,
+        host: meta.host,
+        ipAddress,
+        port: meta.port,
+        protocol: meta.protocol,
+        cipher: meta.cipher,
+        authDigest: meta.authDigest,
+        pingMs,
+        speedBps,
+        sessions,
+        score,
+        source: 'VPNGATE',
+        ovpnConfig
+      });
     }
-    if (!ovpnConfig.includes('remote')) continue;
-    const meta = parseOvpnMeta(ovpnConfig);
-    if (!meta.host) continue;
-
-    servers.push({
-      key: `${ipAddress}-${meta.port}-${meta.protocol}`,
-      name: `${countryLong} · ${hostName}`,
-      countryLong,
-      countryShort,
-      host: meta.host,
-      ipAddress,
-      port: meta.port,
-      protocol: meta.protocol,
-      cipher: meta.cipher,
-      authDigest: meta.authDigest,
-      pingMs,
-      speedBps,
-      sessions,
-      score,
-      source: 'VPNGATE',
-      ovpnConfig
-    });
   }
-  return servers
-    .sort((a, b) => b.score - a.score || b.speedBps - a.speedBps)
-    .slice(0, limit);
+
+  const sorted = Array.from(byIp.values()).sort(
+    (a, b) => b.score - a.score || b.speedBps - a.speedBps
+  );
+
+  // Round-robin balance across countries so every country appears near the top
+  const buckets = new Map();
+  for (const srv of sorted) {
+    const cc = srv.countryShort || 'GL';
+    if (!buckets.has(cc)) buckets.set(cc, []);
+    buckets.get(cc).push(srv);
+  }
+  const balanced = [];
+  const keys = Array.from(buckets.keys());
+  while (balanced.length < limit && keys.length > 0) {
+    for (let i = 0; i < keys.length && balanced.length < limit; i++) {
+      const q = buckets.get(keys[i]);
+      if (q && q.length > 0) balanced.push(q.shift());
+    }
+    for (let i = keys.length - 1; i >= 0; i--) {
+      if (buckets.get(keys[i]).length === 0) keys.splice(i, 1);
+    }
+  }
+  return balanced;
 }
 
-// Verified admin endpoint to pull live VPN Gate configs
+// Verified admin endpoint to pull live VPN Gate configs merged from primary + mirror feeds
 app.get('/api/admin/vpngate', requireAdmin, async (_req, res) => {
   const sources = [
-    { url: 'https://www.vpngate.net/api/iphone/', label: 'VPN Gate Live' },
-    { url: 'https://raw.githubusercontent.com/GeorgeXie2333/vpngate-list-mirror/main/data/vpngate.csv', label: 'VPN Gate Mirror' }
+    { url: 'https://www.vpngate.net/api/iphone/', label: 'Live' },
+    { url: 'https://raw.githubusercontent.com/GeorgeXie2333/vpngate-list-mirror/main/data/vpngate.csv', label: 'Mirror' }
   ];
 
+  const csvTexts = [];
+  const labels = [];
   let lastErr = '';
   for (const src of sources) {
     try {
@@ -225,7 +322,7 @@ app.get('/api/admin/vpngate', requireAdmin, async (_req, res) => {
       const timeout = setTimeout(() => controller.abort(), 14000);
       const response = await fetch(src.url, {
         signal: controller.signal,
-        headers: { 'User-Agent': 'GlassVPN-Admin/1.0' }
+        headers: { 'User-Agent': 'GlassVPN-Admin/1.2' }
       });
       clearTimeout(timeout);
       if (!response.ok) {
@@ -233,16 +330,28 @@ app.get('/api/admin/vpngate', requireAdmin, async (_req, res) => {
         continue;
       }
       const csv = await response.text();
-      const servers = parseVpnGateCsv(csv, 60);
-      if (servers.length > 0) {
-        return res.json({ source: src.label, count: servers.length, servers });
+      if (csv && csv.includes(',')) {
+        csvTexts.push(csv);
+        labels.push(src.label);
       }
-      lastErr = `No valid servers returned from ${src.label}`;
     } catch (err) {
       lastErr = err instanceof Error ? err.message : String(err);
     }
   }
-  return res.status(502).json({ error: `Unable to fetch VPN Gate list: ${lastErr}` });
+
+  if (csvTexts.length > 0) {
+    const servers = parseVpnGateCsv(csvTexts, 100);
+    if (servers.length > 0) {
+      const countries = new Set(servers.map((s) => s.countryShort)).size;
+      return res.json({
+        source: labels.length > 1 ? 'VPN Gate Live + Mirror' : `VPN Gate ${labels[0]}`,
+        count: servers.length,
+        countries,
+        servers
+      });
+    }
+  }
+  return res.status(502).json({ error: `Unable to fetch VPN Gate list: ${lastErr || 'no data'}` });
 });
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));

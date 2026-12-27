@@ -5,41 +5,61 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GlassVPN — Privacy Policy</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 760px; margin: 0 auto; padding: 32px 20px; line-height: 1.65; color: #1e293b; background: #f8fafc; }
-    h1 { font-size: 28px; margin-bottom: 4px; color: #0f172a; }
+    :root { color-scheme: light; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 780px; margin: 0 auto; padding: 36px 20px 64px; line-height: 1.65; color: #1e293b; background: #f8fafc; }
+    h1 { font-size: 30px; margin-bottom: 6px; color: #0f172a; letter-spacing: -0.02em; }
     h2 { font-size: 18px; margin-top: 28px; color: #0f172a; }
     .meta { color: #64748b; font-size: 14px; margin-bottom: 24px; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px 20px; margin: 16px 0; }
-    a { color: #2563eb; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px 20px; margin: 18px 0; box-shadow: 0 1px 2px rgba(15,23,42,0.04); }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    a { color: #0284c7; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { background: #e2e8f0; padding: 2px 6px; border-radius: 5px; font-size: 13px; }
   </style>
 </head>
 <body>
   <h1>GlassVPN Privacy Policy</h1>
-  <div class="meta">Last updated: December 27, 2026 · Package: <code>com.glassvpn.ovpn</code></div>
+  <div class="meta">Effective Date: December 27, 2026 · App ID: <code>com.glassvpn.ovpn</code></div>
 
   <div class="card">
-    <strong>Summary:</strong> GlassVPN does not require user accounts, does not sell personal data, and does not log your browsing history inside the app. You can connect using public volunteer servers from VPN Gate (University of Tsukuba) or your own imported <code>.ovpn</code> files.
+    <strong>Summary:</strong> GlassVPN does not require user accounts, does not sell personal data, and does not monitor, inspect, or log your browsing history inside the app.
   </div>
 
-  <h2>1. Information Processed Locally</h2>
+  <h2>1. Information We Do Not Collect</h2>
   <ul>
-    <li><strong>Imported <code>.ovpn</code> Profiles &amp; Preferences:</strong> Stored privately inside the app's sandboxed storage on your device (<code>filesDir/profiles</code>). We do not upload your <code>.ovpn</code> files or credentials to our servers.</li>
-    <li><strong>Rewarded Boost Credits:</strong> Stored locally via Android <code>SharedPreferences</code>.</li>
+    <li>We do not require registration, login, phone number, or personal profile information.</li>
+    <li>We do not record, store, or inspect the websites you visit, DNS queries you send inside the tunnel, or your browsing content.</li>
   </ul>
 
-  <h2>2. VPN Gate Public Servers</h2>
-  <p>When you refresh the server list, the app fetches publicly available server metadata and OpenVPN configurations from the <strong>VPN Gate Academic Experiment Project</strong> (<a href="https://www.vpngate.net/">vpngate.net</a>) or its public HTTPS snapshot mirror. Volunteer VPN Gate servers are operated independently and maintain their own connection logs in accordance with VPN Gate's anti-abuse policy.</p>
+  <h2>2. Local On-Device Storage</h2>
+  <ul>
+    <li><strong>Custom Server Profiles &amp; App Preferences:</strong> Saved strictly inside Android's sandboxed app-private storage (<code>filesDir</code> and <code>SharedPreferences</code>). Custom profiles you import are never uploaded to our servers.</li>
+    <li><strong>Ad-Free Boost Timer:</strong> Stored locally on your device.</li>
+  </ul>
 
-  <h2>3. Advertising (Google AdMob)</h2>
-  <p>GlassVPN uses Google AdMob to display banner, interstitial, and optional rewarded video ads. Google may collect device identifiers (such as the Android Advertising ID), IP address, and diagnostic data to deliver and measure ads in accordance with the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. Where required (such as EEA, UK, and Switzerland), consent is collected using Google's User Messaging Platform (UMP) SDK.</p>
+  <h2>3. Android VpnService Usage</h2>
+  <p>GlassVPN uses Android's built-in <code>VpnService</code> API exclusively to establish an encrypted VPN tunnel to the server location you select and display the persistent VPN connection notification. This core functionality is user-initiated and encrypted end-to-end between your device and the selected VPN gateway.</p>
 
-  <h2>4. Android VpnService Usage</h2>
-  <p>GlassVPN uses Android's <code>VpnService</code> API to display encrypted tunnel status notifications and route traffic through user-selected OpenVPN configurations. No traffic is inspected, altered, or monetized by GlassVPN.</p>
+  <h2>4. Server Lists &amp; Third-Party Volunteer Gateways</h2>
+  <p>When refreshing available locations, GlassVPN retrieves publicly distributed server metadata from the <strong>VPN Gate Academic Experiment Project</strong> (<a href="https://www.vpngate.net/" rel="noopener">vpngate.net</a>), its public HTTPS snapshot mirror, and the GlassVPN configuration API. Independent volunteer servers operated through VPN Gate apply their own anti-abuse logging policies as documented on <a href="https://www.vpngate.net/" rel="noopener">vpngate.net</a>.</p>
 
-  <h2>5. Children's Privacy</h2>
-  <p>GlassVPN is not directed to children under 13.</p>
+  <h2>5. Remote Configuration</h2>
+  <p>GlassVPN periodically fetches non-personal operational settings (such as ad unit switches, app notices, maintenance status, minimum app version, and privacy policy URL) from our backend service. No personal identity is sent with these requests.</p>
 
-  <h2>6. Contact</h2>
-  <p>Replace this line before publishing with your real support email: <code>support@yourdomain.example</code></p>
+  <h2>6. Advertising &amp; Consent (Google AdMob &amp; UMP)</h2>
+  <p>GlassVPN uses <strong>Google AdMob</strong> to show banner, interstitial, and optional rewarded video ads. Google may process device identifiers (such as the Android Advertising ID), coarse IP-derived location, and ad diagnostic data in accordance with the <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>. Where required by law (EEA, UK, Switzerland, and applicable U.S. states), GlassVPN collects and manages user consent via Google's <strong>User Messaging Platform (UMP) SDK</strong>. You can update your choices anytime under <em>Settings → Ad Privacy Preferences</em>.</p>
+
+  <h2>7. Open-Source Engine Notice</h2>
+  <p>GlassVPN embeds a modified module derived from <code>ics-openvpn</code> (<code>vpnLib</code>), licensed under the GNU General Public License v3 (GPLv3). Source code and notices are maintained at <a href="https://github.com/enoughraju-maker/GlassVPN" rel="noopener">github.com/enoughraju-maker/GlassVPN</a>.</p>
+
+  <h2>8. Children's Privacy</h2>
+  <p>GlassVPN is not directed to children under 13, and we do not knowingly collect personal information from children.</p>
+
+  <h2>9. Changes to This Policy</h2>
+  <p>We may update this Privacy Policy from time to time. Any updates will be published at this URL with a revised effective date.</p>
+
+  <h2>10. Contact Us</h2>
+  <p>For privacy questions, support, or data requests, contact: <a href="mailto:enoughraju@gmail.com">enoughraju@gmail.com</a></p>
 </body>
 </html>

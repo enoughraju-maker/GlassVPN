@@ -23,12 +23,24 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -37,7 +49,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.glassvpn.ovpn.ads.AdMobManager
 import com.glassvpn.ovpn.ads.ConsentManager
@@ -45,6 +61,8 @@ import com.glassvpn.ovpn.data.VpnStatus
 import com.glassvpn.ovpn.ui.GlassVpnViewModel
 import com.glassvpn.ovpn.ui.components.AuroraBackground
 import com.glassvpn.ovpn.ui.components.FloatingGlassNavBar
+import com.glassvpn.ovpn.ui.components.GlassPill
+import com.glassvpn.ovpn.ui.components.GlassSurface
 import com.glassvpn.ovpn.ui.components.GlassTab
 import com.glassvpn.ovpn.ui.screens.GlassSplashScreen
 import com.glassvpn.ovpn.ui.screens.HomeScreen
@@ -52,6 +70,7 @@ import com.glassvpn.ovpn.ui.screens.LogsScreen
 import com.glassvpn.ovpn.ui.screens.ServersScreen
 import com.glassvpn.ovpn.ui.screens.SettingsScreen
 import com.glassvpn.ovpn.ui.theme.GlassVpnTheme
+import com.glassvpn.ovpn.ui.theme.LocalGlassPalette
 import com.glassvpn.ovpn.vpn.EmbeddedVpnEngine
 
 class MainActivity : ComponentActivity() {
@@ -136,6 +155,18 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            val contactSupport: () -> Unit = {
+                val email = state.remoteSupportEmail.ifBlank { "enoughraju@gmail.com" }
+                runCatching {
+                    val mailIntent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email")).apply {
+                        putExtra(Intent.EXTRA_SUBJECT, "GlassVPN Support (v${BuildConfig.VERSION_NAME})")
+                    }
+                    startActivity(mailIntent)
+                }.onFailure {
+                    viewModel.logAdEvent("WARN", "No email app found. Contact: $email")
+                }
+            }
+
             LaunchedEffect(state.statusMessage) {
                 state.statusMessage?.let {
                     Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show()
@@ -144,6 +175,7 @@ class MainActivity : ComponentActivity() {
             }
 
             GlassVpnTheme(isLight = state.isLightGlass) {
+                val palette = LocalGlassPalette.current
                 Box(modifier = Modifier.fillMaxSize()) {
                     AuroraBackground(status = state.vpnStatus)
 
@@ -196,6 +228,7 @@ class MainActivity : ComponentActivity() {
                                     onWatchRewardAd = launchRewardAd,
                                     onOpenSystemVpnSettings = { EmbeddedVpnEngine.openSystemVpnSettings(this@MainActivity) },
                                     onOpenPrivacyPolicy = openPrivacyPolicy,
+                                    onContactSupport = contactSupport,
                                     onOpenPrivacyConsent = {
                                         ConsentManager.showPrivacyOptionsForm(this@MainActivity) { err ->
                                             if (err != null) viewModel.logAdEvent("WARN", "Privacy options: $err")
@@ -214,6 +247,69 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
+                    // Live Maintenance Mode overlay controlled instantly from Admin Panel
+                    AnimatedVisibility(
+                        visible = state.remoteMaintenanceMode && !state.showSplash,
+                        enter = fadeIn(tween(240)),
+                        exit = fadeOut(tween(240))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(0xD9070913))
+                                .padding(28.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            GlassSurface(
+                                modifier = Modifier.fillMaxWidth(),
+                                cornerRadius = 30.dp,
+                                strong = true,
+                                withSheen = true
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(28.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    GlassPill(modifier = Modifier.size(58.dp)) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Build,
+                                            contentDescription = null,
+                                            tint = palette.statusConnecting,
+                                            modifier = Modifier
+                                                .size(26.dp)
+                                                .align(Alignment.Center)
+                                        )
+                                    }
+                                    Text(
+                                        text = "Under Maintenance",
+                                        color = palette.textPrimary,
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = state.remoteMaintenanceMessage,
+                                        color = palette.textMuted,
+                                        fontSize = 13.sp,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    GlassPill(modifier = Modifier.clickable { viewModel.refreshRemoteConfig() }) {
+                                        Text(
+                                            text = "Check Again",
+                                            color = palette.statusIdle,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     AnimatedVisibility(
                         visible = state.showSplash,
                         enter = fadeIn(tween(260)),
@@ -224,6 +320,21 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.startLiveSync()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshRemoteConfig()
+    }
+
+    override fun onStop() {
+        viewModel.stopLiveSync()
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -39,12 +39,19 @@ object AdMobManager {
         bannerId: String?,
         interstitialId: String?,
         rewardedId: String?,
-        cooldownSec: Int
+        cooldownSec: Int,
+        context: Context? = null
     ) {
+        val intChanged = !interstitialId.isNullOrBlank() && interstitialId != AdUnitIds.INTERSTITIAL
+        val rewChanged = !rewardedId.isNullOrBlank() && rewardedId != AdUnitIds.REWARDED
         if (!bannerId.isNullOrBlank()) AdUnitIds.BANNER = bannerId
         if (!interstitialId.isNullOrBlank()) AdUnitIds.INTERSTITIAL = interstitialId
         if (!rewardedId.isNullOrBlank()) AdUnitIds.REWARDED = rewardedId
         interstitialCooldownMs = cooldownSec.coerceIn(0, 3600) * 1000L
+        if (initialized && context != null) {
+            if (intChanged) loadInterstitial(context.applicationContext)
+            if (rewChanged) loadRewarded(context.applicationContext)
+        }
     }
 
     fun initialize(context: Context, onReady: () -> Unit = {}) {

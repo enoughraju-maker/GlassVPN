@@ -28,6 +28,7 @@ import {
 import {
   ADMIN_EMAIL,
   auth,
+  completeRedirectSignIn,
   db,
   handleFirestoreError,
   OperationType,
@@ -129,6 +130,7 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('overview');
   const [toast, setToast] = useState<string | null>(null);
+  const [toastIsError, setToastIsError] = useState(false);
 
   const [config, setConfig] = useState<AppConfig>(EMPTY_CONFIG);
   const [savingConfig, setSavingConfig] = useState(false);
@@ -148,17 +150,22 @@ export default function App() {
   const [vgSource, setVgSource] = useState('');
   const [vgLoading, setVgLoading] = useState(false);
   const [vgSearch, setVgSearch] = useState('');
+  const [publishingAll, setPublishingAll] = useState(false);
 
   const standaloneUrl = useMemo(() => window.location.href, []);
   const isEmbedded = useMemo(() => window.self !== window.top, []);
   const isAdminUser = user?.email === ADMIN_EMAIL && user?.emailVerified;
 
-  const notify = (msg: string) => {
+  const notify = (msg: string, isError = false) => {
+    setToastIsError(isError);
     setToast(msg);
-    setTimeout(() => setToast((prev) => (prev === msg ? null : prev)), 3200);
+    setTimeout(() => setToast((prev) => (prev === msg ? null : prev)), isError ? 5200 : 3200);
   };
 
   useEffect(() => {
+    completeRedirectSignIn().catch((err) => {
+      setAuthError(err?.message || 'Sign-in redirect failed.');
+    });
     const unsub = onAuthStateChanged(auth, (u) => {
       setUser(u);
       setAuthReady(true);
@@ -180,7 +187,7 @@ export default function App() {
           setConfig({ ...EMPTY_CONFIG, ...data });
         }
       },
-      (err) => handleFirestoreError(err, OperationType.GET, 'app_config/default')
+      (err) => notify(`Config sync error: ${err.message}`, true)
     );
 
     const unsubServers = onSnapshot(
@@ -190,7 +197,7 @@ export default function App() {
         list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
         setServers(list);
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'vpn_servers')
+      (err) => notify(`Servers sync error: ${err.message}`, true)
     );
 
     return () => {
@@ -205,13 +212,10 @@ export default function App() {
       await signInWithGoogle();
     } catch (err: any) {
       const code = err?.code || '';
-      if (
-        code === 'auth/popup-blocked' ||
-        code === 'auth/popup-closed-by-user' ||
-        code === 'auth/cancelled-popup-request' ||
-        code === 'auth/unauthorized-domain'
-      ) {
-        setAuthError('Popup was blocked in this preview. Open in browser to sign in.');
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setAuthError('Sign-in popup was closed. Please try again.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthError('Domain is still propagating in Firebase Auth. Wait ~60s and retry.');
       } else {
         setAuthError(err?.message || 'Sign-in failed.');
       }
@@ -224,10 +228,26 @@ export default function App() {
       await handleLogin();
       return;
     }
+    const policy = config.privacyPolicyUrl.trim();
+    if (policy && !/^https?:\/\//i.test(policy)) {
+      notify('Privacy Policy URL must start with https:// or http://', true);
+      return;
+    }
+    const email = config.supportEmail.trim();
+    if (email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) {
+      notify('Please enter a valid Support Email address.', true);
+      return;
+    }
     setSavingConfig(true);
     try {
       const payload: AppConfig = {
         ...config,
+        privacyPolicyUrl: policy,
+        supportEmail: email,
+        admobAppId: config.admobAppId.trim(),
+        admobBannerId: config.admobBannerId.trim(),
+        admobInterstitialId: config.admobInterstitialId.trim(),
+        admobRewardedId: config.admobRewardedId.trim(),
         rewardBoostMinutes: Math.max(1, Math.min(240, Number(config.rewardBoostMinutes) || 30)),
         interstitialCooldownSec: Math.max(0, Math.min(3600, Number(config.interstitialCooldownSec) || 60)),
         minVersionCode: Math.max(1, Math.min(10000, Number(config.minVersionCode) || 1)),
@@ -235,12 +255,12 @@ export default function App() {
         updatedAt: new Date().toISOString()
       };
       await setDoc(doc(db, 'app_config', 'default'), payload);
-      notify('Configuration saved & published live!');
+      notify('Saved & live! App updates instantly on next open or resume.');
     } catch (err) {
       try {
         handleFirestoreError(err, OperationType.WRITE, 'app_config/default');
-      } catch {
-        notify('Failed to save config. Check permissions or fields.');
+      } catch (wrapped: any) {
+        notify(`Save failed: ${wrapped?.message || 'Check permissions'}`, true);
       }
     } finally {
       setSavingConfig(false);
@@ -319,11 +339,57 @@ export default function App() {
       }
       setVgServers(data.servers || []);
       setVgSource(data.source || 'VPN Gate');
-      notify(`Fetched ${data.count} live servers from ${data.source}`);
+      notify(`Loaded ${data.count} servers across ${data.countries || '?'} countries!`);
     } catch (err) {
-      notify('Network error fetching VPN Gate list.');
+      notify('Network error fetching VPN Gate list.', true);
     } finally {
       setVgLoading(false);
+    }
+  };
+
+  const handlePublishBestPerCountry = async () => {
+    if (!user || !isAdminUser || vgServers.length === 0) return;
+    setPublishingAll(true);
+    try {
+      const existingIps = new Set(servers.map((s) => s.ipAddress || s.host));
+      const seenCountries = new Set<string>();
+      const picks: VpnGateCandidate[] = [];
+      for (const s of vgServers) {
+        if (existingIps.has(s.ipAddress || s.host)) continue;
+        if (seenCountries.has(s.countryShort)) continue;
+        if (s.ovpnConfig.length > 120000) continue;
+        seenCountries.add(s.countryShort);
+        picks.push(s);
+      }
+      if (picks.length === 0) {
+        notify('Top server from every loaded country is already published!');
+        return;
+      }
+      for (const s of picks) {
+        await addDoc(collection(db, 'vpn_servers'), {
+          name: s.name.slice(0, 160),
+          countryLong: s.countryLong.slice(0, 80),
+          countryShort: s.countryShort.slice(0, 8),
+          host: s.host.slice(0, 255),
+          ipAddress: s.ipAddress.slice(0, 64),
+          port: s.port,
+          protocol: s.protocol,
+          cipher: s.cipher.slice(0, 64),
+          authDigest: s.authDigest.slice(0, 32),
+          pingMs: s.pingMs,
+          speedBps: s.speedBps,
+          source: 'VPNGATE',
+          enabled: true,
+          ovpnConfig: s.ovpnConfig,
+          ownerId: user.uid,
+          createdAt: new Date().toISOString()
+        });
+      }
+      notify(`Published ${picks.length} best servers (1 per country)!`);
+    } catch (err: any) {
+      notify(`Bulk publish failed: ${err?.message || 'Error'}`, true);
+    } finally {
+      setPublishingAll(false);
     }
   };
 
@@ -423,13 +489,19 @@ export default function App() {
 
       {/* Toast */}
       {toast && (
-        <div className="fixed top-5 right-5 z-50 glass-panel rounded-2xl px-4 py-2.5 text-sm font-medium text-emerald-300">
+        <div className={`fixed top-5 right-5 z-50 glass-panel rounded-2xl px-4 py-2.5 text-sm font-medium ${toastIsError ? 'text-rose-300 border border-rose-400/40' : 'text-emerald-300'}`}>
           {toast}
         </div>
       )}
 
       {/* Main Layout */}
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {isAdminUser && config.maintenanceMode && (
+          <div className="glass-panel rounded-2xl px-4 py-3 border border-amber-400/40 bg-amber-500/10 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200">
+            <span><strong>Maintenance Mode is ON</strong> — app users will see the maintenance screen until you turn it off in App Settings.</span>
+            <button onClick={() => setTab('settings')} className="glass-btn px-3 py-1 rounded-lg text-amber-100 font-semibold">Open Settings</button>
+          </div>
+        )}
         {/* Header */}
         <header className="glass-panel rounded-3xl p-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -759,14 +831,23 @@ export default function App() {
                   <div className="glass-panel rounded-3xl p-5 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <h3 className="text-sm font-semibold">Live {vgSource} ({filteredVg.length})</h3>
-                      <div className="relative w-full sm:w-64">
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          value={vgSearch}
-                          onChange={(e) => setVgSearch(e.target.value)}
-                          placeholder="Filter country or IP…"
-                          className="glass-input rounded-xl pl-8 pr-3 py-1.5 text-xs w-full"
-                        />
+                      <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                        <button
+                          onClick={handlePublishBestPerCountry}
+                          disabled={publishingAll}
+                          className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shrink-0"
+                        >
+                          {publishingAll ? 'Publishing…' : 'Publish Best / Country'}
+                        </button>
+                        <div className="relative flex-1 sm:w-56">
+                          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            value={vgSearch}
+                            onChange={(e) => setVgSearch(e.target.value)}
+                            placeholder="Filter country or IP…"
+                            className="glass-input rounded-xl pl-8 pr-3 py-1.5 text-xs w-full"
+                          />
+                        </div>
                       </div>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[460px] overflow-y-auto pr-1">

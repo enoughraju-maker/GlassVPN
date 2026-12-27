@@ -56,18 +56,21 @@ fun GlassAdMobBannerSlot(
                 letterSpacing = 1.sp
             )
             Spacer(modifier = Modifier.height(4.dp))
-            AndroidView(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                factory = { ctx ->
-                    AdView(ctx).apply {
-                        setAdSize(AdSize.BANNER)
-                        adUnitId = AdUnitIds.BANNER
-                        loadAd(AdRequest.Builder().build())
+            val currentBannerId = AdUnitIds.BANNER
+            androidx.compose.runtime.key(currentBannerId) {
+                AndroidView(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    factory = { ctx ->
+                        AdView(ctx).apply {
+                            setAdSize(AdSize.BANNER)
+                            adUnitId = currentBannerId
+                            loadAd(AdRequest.Builder().build())
+                        }
                     }
-                }
-            )
+                )
+            }
         }
     }
 }
