@@ -14,10 +14,7 @@ class OvpnProfileStore(private val context: Context) {
     private val profilesDir = File(context.filesDir, "profiles").apply { mkdirs() }
     private val indexFile = File(profilesDir, "index.json")
 
-    fun loadProfiles(): List<OvpnProfile> {
-        val custom = readCustomProfiles()
-        return if (custom.isEmpty()) sampleProfiles() else custom + sampleProfiles()
-    }
+    fun loadProfiles(): List<OvpnProfile> = readCustomProfiles()
 
     fun saveCustomProfile(profile: OvpnProfile) {
         val ovpnFile = File(profilesDir, "${profile.id}.ovpn")

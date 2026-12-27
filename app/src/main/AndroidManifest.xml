@@ -7,11 +7,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Android 11+ visibility to detect OpenVPN for Android companion engine -->
-    <queries>
-        <package android:name="de.blinkt.openvpn" />
-    </queries>
-
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -44,7 +39,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Direct open support for .ovpn files -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -53,8 +47,9 @@
             </intent-filter>
         </activity>
 
+        <!-- Embedded VPN tunnel service (no external companion app required) -->
         <service
-            android:name=".vpn.GlassVpnService"
+            android:name="de.blinkt.openvpn.core.OpenVPNService"
             android:exported="false"
             android:foregroundServiceType="specialUse"
             android:permission="android.permission.BIND_VPN_SERVICE">
@@ -63,8 +58,13 @@
             </intent-filter>
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="OpenVPN encrypted tunnel foreground service" />
+                android:value="Encrypted VPN tunnel foreground service" />
         </service>
+
+        <service
+            android:name="de.blinkt.openvpn.core.keepVPNAlive"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 
 </manifest>

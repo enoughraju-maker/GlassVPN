@@ -1,38 +1,21 @@
-# GlassVPN — iPhone Liquid Glass OpenVPN (.ovpn) App + Live Admin Panel
+# GlassVPN (Android · v1.2.0)
 
-Modern **Kotlin + Jetpack Compose (Material 3)** Android OpenVPN client powered by **live VPN Gate servers**, manual **`.ovpn` import**, **iPhone Liquid Glass UI + cinematic splash screen**, **Google AdMob + UMP Consent + Rewarded Ad-Free Boost**, and a **live FREE Admin Panel on Google Cloud Run**.
+Modern **Liquid Glass** VPN app for Android with a **built-in native VPN engine** (`:vpnLib`, based on `ics-openvpn` v0.7.69 — **no external companion app required**), multi-country live VPN Gate server sync, Google AdMob + Rewarded Boost, UMP Consent, and live Cloud Run Admin Panel control.
 
-## Live Links
-- **Live Admin Panel:** https://glassvpn-admin-214682752216.asia-east1.run.app *(Sign in with authorized admin Google account)*
-- **Latest Debug APK (v1.1.0):** `releases/GlassVPN-v1.1.0-debug.apk`
-- **Privacy Policy template (GitHub Pages ready):** `docs/privacy-policy.html`
-- **AdMob verification template:** `docs/app-ads.txt`
-- **Interactive UI Preview:** `preview/index.html`
-- **Google Play Release Steps:** [PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md)
+## Highlights in v1.2.0
+- **Built-in Encrypted Tunnel (`:vpnLib`)**: Connects directly inside GlassVPN with real handshake status, real download/upload Mbps, and real byte counters (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`).
+- **Multi-Country Server Coverage**: 46 live servers across **9 countries** preloaded (`assets/vpngate_seed.csv`) plus dual-feed live sync (`vpngate.net/api/iphone/` + HTTPS mirror) with round-robin country balancing so smaller countries are always visible alongside JP/KR.
+- **Clean Consumer UI**: Frosted glass theme (Dark & Light Glass), animated splash screen, clean Settings screen (Auto-Reconnect, IPv6 Leak Protection, DNS `1.1.1.1` / `9.9.9.9` / `Auto`, Always-On VPN shortcut, Privacy Policy, Ad Privacy Preferences).
+- **Live Admin Panel**: Cloud Run + Firestore backend (`admin-panel/`) manages ads toggles/IDs, app notices, Privacy Policy URL, and featured servers remotely.
+- **Verified Release Build**: Both `testDebugUnitTest assembleDebug` and R8-minified `assembleRelease` pass cleanly.
 
-## What's New in v1.1.0
-- **Live VPN Gate Integration** (`VpnGateParser.kt`, `VpnGateRepository.kt`)
-  - Fetches live free OpenVPN (`.ovpn`) servers from `https://www.vpngate.net/api/iphone/`
-  - Automatic fallback to hourly HTTPS snapshot mirror + offline local cache
-  - Search by country/host/IP, filter chips (`All`, `Fastest`, `Low Ping`, `VPN Gate`, `My .ovpn`), dynamic country chips, and 1-tap **Fastest Server** auto-pick
-- **1-Tap Real OpenVPN Handoff** (`IcsOpenVpnBridge.kt`)
-  - Exports any VPN Gate or custom `.ovpn` file securely via `FileProvider` directly into **OpenVPN for Android (`de.blinkt.openvpn`)** (with Play Store install shortcut if not installed)
-- **Live Admin Panel Sync** (`RemoteConfigClient.kt`)
-  - Reads live config from `/api/public/config` (AdMob toggles, live unit IDs, Rewarded boost minutes, Privacy Policy URL, App Notice banner)
-  - Reads admin-published `.ovpn` servers from `/api/public/servers`
-- **Play Store Readiness**
-  - Google **UMP Consent SDK** (`ConsentManager.kt`) for EEA/UK/Switzerland AdMob compliance
-  - `local.properties` injection for production AdMob IDs & release keystore signing
-  - `isMinifyEnabled = true` + `isShrinkResources = true` for release builds
-  - `PUBLISH_CHECKLIST.md`, `docs/privacy-policy.html`, and `docs/app-ads.txt`
+## Downloads
+- **Latest Installable APK (`v1.2.0`):** `releases/GlassVPN-v1.2.0-debug.apk`
+- **Publish Guide:** [PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md)
+- **Privacy Policy Template:** [docs/privacy-policy.html](docs/privacy-policy.html)
 
-## Admin Panel Features (Cloud Run Starter Tier)
-- Google Sign-In admin authentication (single verified admin email)
-- **Ads Control**: Toggle Banner / Interstitial / Rewarded ON/OFF, swap Test/Live AdMob IDs, set Reward Boost minutes & cooldown
-- **`.ovpn` Server Manager**: Upload `.ovpn` files, paste configs, or **fetch live VPN Gate servers** to **download `.ovpn` or publish straight to the Android app**
-- **App Settings**: Edit Privacy Policy URL, Support Email, App Notice Banner, Maintenance Mode, and Minimum App Version Code
+## Admin Panel Note
+`admin-panel/` contains the source code for the Cloud Run Admin Panel. `firebase-applet-config.json` is intentionally excluded from this public repository.
 
-## Build Locally
-```bash
-gradle testDebugUnitTest assembleDebug
-```
+## License
+The embedded `:vpnLib` module (`vpnLib/`) is licensed under **GPLv3** (derived from `ics-openvpn` v0.7.69, preserving `vpnLib/LICENSE` and `vpnLib/doc/ICS-OPENVPN-LICENSE.txt`).

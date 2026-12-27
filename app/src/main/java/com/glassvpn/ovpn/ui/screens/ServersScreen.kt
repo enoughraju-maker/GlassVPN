@@ -16,12 +16,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
@@ -41,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,7 +58,6 @@ fun ServersScreen(
     state: GlassVpnUiState,
     onSelectProfile: (OvpnProfile) -> Unit,
     onDeleteProfile: (OvpnProfile) -> Unit,
-    onOpenOvpnExternally: (OvpnProfile) -> Unit,
     onBrowseOvpn: () -> Unit,
     onPasteOvpn: (raw: String, name: String) -> String?,
     onRefreshVpnGate: () -> Unit,
@@ -79,16 +76,16 @@ fun ServersScreen(
             .padding(horizontal = 20.dp)
             .padding(top = 14.dp)
     ) {
-        // Header + Refresh + Import
+        // Header + Refresh + Subtle Import
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("VPN Gate Servers", color = palette.textPrimary, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("Global Servers", color = palette.textPrimary, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    text = "${state.vpnGateSourceLabel} · ${state.vpnGateServers.size} live · ${state.customProfiles.size} custom",
+                    text = "${state.availableCountries.size} countries · ${state.vpnGateServers.size} servers available",
                     color = palette.textMuted,
                     fontSize = 11.sp
                 )
@@ -106,7 +103,7 @@ fun ServersScreen(
                     } else {
                         Icon(
                             Icons.Rounded.Refresh,
-                            contentDescription = "Refresh VPN Gate",
+                            contentDescription = "Refresh servers",
                             tint = palette.textPrimary,
                             modifier = Modifier
                                 .padding(8.dp)
@@ -116,12 +113,12 @@ fun ServersScreen(
                 }
                 GlassPill(modifier = Modifier.clickable(onClick = onBrowseOvpn)) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = "Import", tint = palette.textPrimary, modifier = Modifier.size(16.dp))
-                        Text(".ovpn", color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Icon(Icons.Rounded.Add, contentDescription = "Import config", tint = palette.textPrimary, modifier = Modifier.size(16.dp))
+                        Text("Import", color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -133,7 +130,7 @@ fun ServersScreen(
         OutlinedTextField(
             value = state.searchQuery,
             onValueChange = onSearchChange,
-            placeholder = { Text("Search country, host, or IP…", fontSize = 13.sp, color = palette.textSubtle) },
+            placeholder = { Text("Search country or server…", fontSize = 13.sp, color = palette.textSubtle) },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = palette.textMuted, modifier = Modifier.size(18.dp)) },
             trailingIcon = {
                 if (state.searchQuery.isNotEmpty()) {
@@ -178,7 +175,7 @@ fun ServersScreen(
             }
             GlassPill(modifier = Modifier.clickable { showPasteDialog = true }) {
                 Text(
-                    text = "Paste .ovpn",
+                    text = "Add Config",
                     color = palette.statusConnected,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -187,7 +184,7 @@ fun ServersScreen(
             }
         }
 
-        // Dynamic top country chips from live VPN Gate feed
+        // All available countries from live + seed feeds
         if (state.availableCountries.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
             Row(
@@ -289,17 +286,17 @@ fun ServersScreen(
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
                                     Text(
-                                        text = profile.name,
+                                        text = profile.countryLong.ifBlank { profile.name },
                                         color = palette.textPrimary,
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     val sub = if (profile.source == ProfileSource.VPNGATE) {
-                                        "${profile.ipAddress.ifBlank { profile.host }} · ${profile.speedMbpsFormatted} · ${profile.sessions} users"
+                                        "${profile.speedMbpsFormatted} · ${profile.sessions} online · ${profile.protocol}"
                                     } else {
-                                        "${profile.host} · ${profile.protocol} ${profile.port}"
+                                        "${profile.host} · ${profile.protocol}"
                                     }
                                     Text(
                                         text = sub,
@@ -310,24 +307,22 @@ fun ServersScreen(
                                     )
                                     Spacer(modifier = Modifier.height(5.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        BadgeChip("${profile.latencyMs}ms", palette.statusConnected)
-                                        BadgeChip("${profile.protocol}:${profile.port}", palette.statusIdle)
-                                        if (profile.source == ProfileSource.VPNGATE) {
-                                            BadgeChip("VPN Gate", Color(0xFFC084FC))
-                                        } else {
-                                            BadgeChip(profile.cipher, palette.textMuted)
+                                        BadgeChip("${profile.latencyMs} ms", palette.statusConnected)
+                                        BadgeChip(profile.protocol, palette.statusIdle)
+                                        if (profile.source == ProfileSource.CUSTOM) {
+                                            BadgeChip("Custom", Color(0xFFC084FC))
                                         }
                                     }
                                 }
                             }
 
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(onClick = { onOpenOvpnExternally(profile) }) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (selected) {
                                     Icon(
-                                        imageVector = Icons.Rounded.OpenInNew,
-                                        contentDescription = "Open .ovpn",
+                                        imageVector = Icons.Rounded.CheckCircle,
+                                        contentDescription = "Selected",
                                         tint = palette.statusConnected,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                                 GlassPill(modifier = Modifier.clickable { inspectedProfile = profile }) {
@@ -354,7 +349,7 @@ fun ServersScreen(
                 }
             }
 
-            if (!state.isBoostActive) {
+            if (!state.isBoostActive && state.remoteAdsEnabled && state.remoteBannerEnabled) {
                 item {
                     Spacer(modifier = Modifier.height(4.dp))
                     GlassAdMobBannerSlot()
@@ -372,20 +367,20 @@ fun ServersScreen(
 
         AlertDialog(
             onDismissRequest = { showPasteDialog = false },
-            title = { Text("Paste .ovpn Config") },
+            title = { Text("Add Custom Server") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("Profile name") },
+                        label = { Text("Location name") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = raw,
                         onValueChange = { raw = it; error = null },
-                        label = { Text(".ovpn content") },
+                        label = { Text("Server configuration") },
                         minLines = 5,
                         maxLines = 8,
                         modifier = Modifier.fillMaxWidth()
@@ -397,7 +392,7 @@ fun ServersScreen(
             },
             confirmButton = {
                 Button(onClick = {
-                    val result = onPasteOvpn(raw, name.ifBlank { "Custom .ovpn" })
+                    val result = onPasteOvpn(raw, name.ifBlank { "Custom Server" })
                     if (result == null) showPasteDialog = false else error = result
                 }) {
                     Text("Save")
@@ -412,36 +407,24 @@ fun ServersScreen(
     inspectedProfile?.let { profile ->
         AlertDialog(
             onDismissRequest = { inspectedProfile = null },
-            title = { Text("${profile.flagEmoji} ${profile.name}") },
+            title = { Text("${profile.flagEmoji} ${profile.countryLong.ifBlank { profile.name }}") },
             text = {
-                Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text("Source: ${profile.source.name} · Ping: ${profile.latencyMs} ms", fontSize = 12.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Ping: ${profile.latencyMs} ms · Protocol: ${profile.protocol}", fontSize = 13.sp)
                     if (profile.source == ProfileSource.VPNGATE) {
-                        Text("Speed: ${profile.speedMbpsFormatted} · Sessions: ${profile.sessions} · Uptime: ${profile.uptimeFormatted}", fontSize = 12.sp)
-                        if (profile.operator.isNotBlank()) {
-                            Text("Operator: ${profile.operator}", fontSize = 11.sp)
-                        }
+                        Text("Speed: ${profile.speedMbpsFormatted} · Active users: ${profile.sessions}", fontSize = 13.sp)
+                        Text("Uptime: ${profile.uptimeFormatted}", fontSize = 13.sp)
                     }
-                    Text("Remote: ${profile.host}:${profile.port} (${profile.protocol})", fontSize = 12.sp)
-                    Text("Cipher: ${profile.cipher} · Auth: ${profile.authDigest}", fontSize = 12.sp)
-                    Text("CA=${yesNo(profile.hasCa)}, Cert=${yesNo(profile.hasCert)}, Key=${yesNo(profile.hasKey)}, tls-crypt=${yesNo(profile.hasTlsCrypt)}", fontSize = 12.sp)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = profile.rawConfig.take(750),
-                        fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
+                    Text("Address: ${profile.ipAddress.ifBlank { profile.host }}", fontSize = 12.sp)
+                    Text("Encryption: ${profile.cipher}", fontSize = 12.sp)
                 }
             },
             confirmButton = {
                 Button(onClick = {
-                    onOpenOvpnExternally(profile)
+                    onSelectProfile(profile)
                     inspectedProfile = null
                 }) {
-                    Text("Open .ovpn")
+                    Text("Select Server")
                 }
             },
             dismissButton = {
@@ -463,5 +446,3 @@ private fun BadgeChip(label: String, tint: Color) {
         )
     }
 }
-
-private fun yesNo(v: Boolean): String = if (v) "Yes" else "No"

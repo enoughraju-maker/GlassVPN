@@ -1,5 +1,19 @@
 <resources>
     <string name="app_name">GlassVPN</string>
-    <string name="vpn_channel_name">VPN Tunnel Status</string>
-    <string name="vpn_channel_desc">Shows live encrypted OpenVPN tunnel status and disconnect action.</string>
+    <string name="vpn_channel_name">VPN Connection Status</string>
+    <string name="vpn_channel_desc">Shows live encrypted VPN connection status and disconnect action.</string>
+
+    <!-- Override embedded engine notification strings for clean GlassVPN branding -->
+    <string name="app">GlassVPN</string>
+    <string name="notifcation_title">GlassVPN · %s</string>
+    <string name="notifcation_title_notconnect">GlassVPN</string>
+    <string name="notification_title">GlassVPN · %s</string>
+    <string name="notification_title_notconnect">GlassVPN</string>
+    <string name="channel_name_background">VPN Connection Status</string>
+    <string name="channel_description_background">Persistent notification while GlassVPN is protecting your connection.</string>
+    <string name="channel_name_status">Connection Updates</string>
+    <string name="channel_description_status">Live status updates while connecting or reconnecting.</string>
+    <string name="cancel_connection">Disconnect</string>
+    <string name="pauseVPN">Pause</string>
+    <string name="resumevpn">Resume</string>
 </resources>

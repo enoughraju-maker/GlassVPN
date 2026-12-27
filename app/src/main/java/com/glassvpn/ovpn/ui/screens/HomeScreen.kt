@@ -25,10 +25,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -43,7 +42,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.glassvpn.ovpn.data.OvpnProfile
 import com.glassvpn.ovpn.data.ProfileSource
 import com.glassvpn.ovpn.data.VpnStatus
 import com.glassvpn.ovpn.ui.GlassVpnUiState
@@ -62,9 +60,6 @@ fun HomeScreen(
     onOpenServers: () -> Unit,
     onSelectFastest: () -> Unit,
     onRefreshVpnGate: () -> Unit,
-    onImportOvpn: () -> Unit,
-    onOpenOvpnExternally: (OvpnProfile) -> Unit,
-    onInstallOpenVpnApp: () -> Unit,
     onWatchRewardAd: () -> Unit
 ) {
     val palette = LocalGlassPalette.current
@@ -82,10 +77,12 @@ fun HomeScreen(
 
     val statusText = when (state.vpnStatus) {
         VpnStatus.DISCONNECTED -> "Not Protected · Ready"
-        VpnStatus.CONNECTING -> "Connecting · Handshake"
+        VpnStatus.CONNECTING -> state.connectionDetail.ifBlank { "Connecting…" }
         VpnStatus.CONNECTED -> "Protected · Encrypted"
         VpnStatus.ERROR -> "Connection Failed"
     }
+
+    val countryCount = state.availableCountries.size
 
     Column(
         modifier = Modifier
@@ -104,9 +101,9 @@ fun HomeScreen(
             Column {
                 Text(
                     text = if (state.vpnGateServers.isNotEmpty()) {
-                        "${state.vpnGateSourceLabel} · ${state.vpnGateServers.size} servers"
+                        "${state.vpnGateSourceLabel} · $countryCount countries · ${state.vpnGateServers.size} servers"
                     } else {
-                        "OpenVPN · VPN Gate"
+                        "Global Encrypted Network"
                     },
                     color = palette.textMuted,
                     fontSize = 11.sp
@@ -123,47 +120,25 @@ fun HomeScreen(
                     )
                     GlassPill {
                         Text(
-                            text = ".ovpn",
-                            color = palette.textMuted,
+                            text = "Secure",
+                            color = palette.statusConnected,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlassPill(modifier = Modifier.clickable(onClick = onRefreshVpnGate)) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Refresh VPN Gate servers",
-                        tint = if (state.isFetchingVpnGate) palette.statusConnecting else palette.textPrimary,
-                        modifier = Modifier
-                            .padding(8.dp)
-                            .size(18.dp)
-                    )
-                }
-                GlassPill(modifier = Modifier.clickable(onClick = onImportOvpn)) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = "Import .ovpn",
-                            tint = palette.textPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = ".ovpn",
-                            color = palette.textPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
+            GlassPill(modifier = Modifier.clickable(onClick = onRefreshVpnGate)) {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = "Refresh servers",
+                    tint = if (state.isFetchingVpnGate) palette.statusConnecting else palette.textPrimary,
+                    modifier = Modifier
+                        .padding(9.dp)
+                        .size(18.dp)
+                )
             }
         }
 
@@ -211,9 +186,10 @@ fun HomeScreen(
 
             Text(
                 text = when (state.vpnStatus) {
-                    VpnStatus.CONNECTED -> "${profile?.protocol ?: "TCP"} ${profile?.port ?: 443} · ${profile?.cipher ?: "AES-128-CBC"}"
-                    VpnStatus.CONNECTING -> "Connecting to ${profile?.host ?: "server"}"
-                    else -> "Tap the orb or pick Fastest VPN Gate server"
+                    VpnStatus.CONNECTED -> "${profile?.flagEmoji.orEmpty()} ${profile?.countryLong?.ifBlank { profile.name } ?: "Connected"} · ${profile?.protocol ?: "TCP"}"
+                    VpnStatus.CONNECTING -> state.connectionDetail.ifBlank { "Securing your connection…" }
+                    VpnStatus.ERROR -> state.connectionDetail.ifBlank { "Try selecting another location" }
+                    else -> "Tap the button to connect privately"
                 },
                 color = palette.textMuted,
                 fontSize = 12.sp
@@ -231,7 +207,7 @@ fun HomeScreen(
             )
         }
 
-        // Quick action pills: Fastest Auto-Pick + Direct Open .ovpn
+        // Quick action pills: Fastest Auto-Pick + Browse Countries
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -244,7 +220,7 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .padding(vertical = 9.dp, horizontal = 12.dp),
+                        .padding(vertical = 10.dp, horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -263,32 +239,30 @@ fun HomeScreen(
                 }
             }
 
-            if (profile != null) {
-                GlassPill(
+            GlassPill(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onOpenServers)
+            ) {
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .clickable { onOpenOvpnExternally(profile) }
+                        .align(Alignment.Center)
+                        .padding(vertical = 10.dp, horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(vertical = 9.dp, horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.OpenInNew,
-                            contentDescription = null,
-                            tint = palette.statusConnected,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Text(
-                            text = "Open .ovpn",
-                            color = palette.textPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Public,
+                        contentDescription = null,
+                        tint = palette.statusConnected,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = "All Locations",
+                        color = palette.textPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
@@ -322,16 +296,16 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = profile?.name ?: "Select server",
+                            text = profile?.countryLong?.ifBlank { profile.name } ?: "Select location",
                             color = palette.textPrimary,
-                            fontSize = 14.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         val meta = when (profile?.source) {
-                            ProfileSource.VPNGATE -> "${profile.speedMbpsFormatted} · ${profile.sessions} users · ${profile.protocol} ${profile.port}"
-                            else -> profile?.let { "${it.host} · ${it.protocol} ${it.port}" } ?: "No profile selected"
+                            ProfileSource.VPNGATE -> "${profile.speedMbpsFormatted} · ${profile.sessions} users · ${profile.protocol}"
+                            else -> profile?.let { "${it.host} · ${it.protocol}" } ?: "Tap to pick a server"
                         }
                         Text(
                             text = meta,
@@ -364,56 +338,16 @@ fun HomeScreen(
             }
         }
 
-        // Friendly companion-engine tip if OpenVPN for Android is not installed
-        AnimatedVisibility(visible = !state.isCompanionInstalled) {
-            GlassSurface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onInstallOpenVpnApp),
-                cornerRadius = 22.dp
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "One-tap real OpenVPN setup",
-                            color = palette.textPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "Install free 'OpenVPN for Android' to connect live VPN Gate .ovpn files",
-                            color = palette.textMuted,
-                            fontSize = 11.sp
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    GlassPill {
-                        Text(
-                            text = "Install",
-                            color = palette.statusIdle,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
-                }
-            }
+        // Rewarded Ad Boost Card
+        AnimatedVisibility(visible = state.remoteAdsEnabled && state.remoteRewardedEnabled) {
+            RewardedBoostCard(
+                bonusRemainingFormatted = state.bonusRemainingFormatted,
+                isBoostActive = state.isBoostActive,
+                onWatchRewardAd = onWatchRewardAd
+            )
         }
 
-        // Rewarded Ad Boost Card
-        RewardedBoostCard(
-            bonusRemainingFormatted = state.bonusRemainingFormatted,
-            isBoostActive = state.isBoostActive,
-            onWatchRewardAd = onWatchRewardAd
-        )
-
-        // Speed Telemetry Row
+        // Live Speed Telemetry Row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -423,7 +357,7 @@ fun HomeScreen(
                     Text("Download ↓", color = palette.textMuted, fontSize = 12.sp)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "%.1f Mbps".format(state.downloadMbps),
+                        text = "%.2f Mbps".format(state.downloadMbps),
                         color = palette.textPrimary,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
@@ -440,7 +374,7 @@ fun HomeScreen(
                     Text("Upload ↑", color = palette.textMuted, fontSize = 12.sp)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "%.1f Mbps".format(state.uploadMbps),
+                        text = "%.2f Mbps".format(state.uploadMbps),
                         color = palette.textPrimary,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
@@ -462,7 +396,7 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Live Tunnel Throughput",
+                        text = "Live Traffic",
                         color = palette.textPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium

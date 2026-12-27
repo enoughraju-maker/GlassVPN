@@ -52,7 +52,7 @@ import com.glassvpn.ovpn.ui.screens.LogsScreen
 import com.glassvpn.ovpn.ui.screens.ServersScreen
 import com.glassvpn.ovpn.ui.screens.SettingsScreen
 import com.glassvpn.ovpn.ui.theme.GlassVpnTheme
-import com.glassvpn.ovpn.vpn.IcsOpenVpnBridge
+import com.glassvpn.ovpn.vpn.EmbeddedVpnEngine
 
 class MainActivity : ComponentActivity() {
 
@@ -62,14 +62,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        // Request GDPR/UMP consent before initializing AdMob ads
         ConsentManager.requestConsent(this) { canRequestAds ->
             if (canRequestAds) {
                 AdMobManager.initialize(this)
             }
         }
 
-        handleIncomingOvpnIntent(intent)
+        handleIncomingConfigIntent(intent)
 
         setContent {
             val state by viewModel.uiState.collectAsState()
@@ -85,11 +84,11 @@ class MainActivity : ComponentActivity() {
                 if (result.resultCode == RESULT_OK) {
                     viewModel.toggleConnection()
                 } else {
-                    viewModel.logAdEvent("WARN", "VPN permission denied by user.")
+                    viewModel.logAdEvent("WARN", "VPN permission denied.")
                 }
             }
 
-            val ovpnPickerLauncher = rememberLauncherForActivityResult(
+            val configPickerLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.OpenDocument()
             ) { uri: Uri? ->
                 uri?.let { importFromUri(it) }
@@ -123,7 +122,7 @@ class MainActivity : ComponentActivity() {
                         viewModel.grantRewardBoost(minutes = state.remoteRewardBoostMinutes)
                     },
                     onUnavailable = {
-                        viewModel.logAdEvent("WARN", "Test rewarded ad loading — try again in a moment.")
+                        viewModel.logAdEvent("WARN", "Reward video is loading — try again in a moment.")
                     }
                 )
             }
@@ -168,9 +167,6 @@ class MainActivity : ComponentActivity() {
                                     onOpenServers = { currentTab = GlassTab.SERVERS },
                                     onSelectFastest = { viewModel.selectFastestServer() },
                                     onRefreshVpnGate = { viewModel.refreshVpnGateServers() },
-                                    onImportOvpn = { ovpnPickerLauncher.launch(arrayOf("*/*")) },
-                                    onOpenOvpnExternally = { viewModel.exportSelectedProfileToOpenVpn(it) },
-                                    onInstallOpenVpnApp = { IcsOpenVpnBridge.openPlayStoreForOpenVpn(this@MainActivity) },
                                     onWatchRewardAd = launchRewardAd
                                 )
                                 GlassTab.SERVERS -> ServersScreen(
@@ -180,8 +176,7 @@ class MainActivity : ComponentActivity() {
                                         currentTab = GlassTab.HOME
                                     },
                                     onDeleteProfile = { viewModel.deleteProfile(it) },
-                                    onOpenOvpnExternally = { viewModel.exportSelectedProfileToOpenVpn(it) },
-                                    onBrowseOvpn = { ovpnPickerLauncher.launch(arrayOf("*/*")) },
+                                    onBrowseOvpn = { configPickerLauncher.launch(arrayOf("*/*")) },
                                     onPasteOvpn = { raw, name -> viewModel.importOvpnConfig(raw, name) },
                                     onRefreshVpnGate = { viewModel.refreshVpnGateServers() },
                                     onSearchChange = { viewModel.updateSearchQuery(it) },
@@ -196,23 +191,14 @@ class MainActivity : ComponentActivity() {
                                     state = state,
                                     onToggleAutoReconnect = { viewModel.toggleAutoReconnect() },
                                     onToggleBlockIpv6 = { viewModel.toggleBlockIpv6() },
-                                    onToggleKillSwitchReminder = { viewModel.toggleKillSwitchReminder() },
                                     onToggleLightGlass = { viewModel.toggleLightGlass() },
                                     onSelectDns = { viewModel.selectDns(it) },
                                     onWatchRewardAd = launchRewardAd,
-                                    onShowTestInterstitial = {
-                                        AdMobManager.showInterstitialIfReady(
-                                            activity = this@MainActivity,
-                                            bypassCooldown = true
-                                        )
-                                    },
-                                    onReplaySplash = { viewModel.replaySplash() },
-                                    onOpenSystemVpnSettings = { IcsOpenVpnBridge.openSystemVpnSettings(this@MainActivity) },
-                                    onInstallOpenVpnApp = { IcsOpenVpnBridge.openPlayStoreForOpenVpn(this@MainActivity) },
+                                    onOpenSystemVpnSettings = { EmbeddedVpnEngine.openSystemVpnSettings(this@MainActivity) },
                                     onOpenPrivacyPolicy = openPrivacyPolicy,
                                     onOpenPrivacyConsent = {
                                         ConsentManager.showPrivacyOptionsForm(this@MainActivity) { err ->
-                                            if (err != null) viewModel.logAdEvent("WARN", "Consent form: $err")
+                                            if (err != null) viewModel.logAdEvent("WARN", "Privacy options: $err")
                                         }
                                     }
                                 )
@@ -240,17 +226,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        viewModel.refreshCompanionStatus()
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleIncomingOvpnIntent(intent)
+        handleIncomingConfigIntent(intent)
     }
 
-    private fun handleIncomingOvpnIntent(intent: Intent?) {
+    private fun handleIncomingConfigIntent(intent: Intent?) {
         if (intent?.action == Intent.ACTION_VIEW) {
             intent.data?.let { importFromUri(it) }
         }
@@ -260,10 +241,10 @@ class MainActivity : ComponentActivity() {
         runCatching {
             val content = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                 ?: return
-            val name = queryDisplayName(uri) ?: "Imported.ovpn"
+            val name = queryDisplayName(uri) ?: "Imported Server"
             viewModel.importOvpnConfig(content, name)
         }.onFailure {
-            viewModel.logAdEvent("WARN", "Unable to read .ovpn file: ${it.localizedMessage}")
+            viewModel.logAdEvent("WARN", "Unable to read config file.")
         }
     }
 

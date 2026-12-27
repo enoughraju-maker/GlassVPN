@@ -49,7 +49,7 @@ fun GlassAdMobBannerSlot(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "AD · TEST BANNER",
+                text = "SPONSORED",
                 color = palette.textSubtle,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -130,7 +130,7 @@ fun RewardedBoostCard(
                         text = if (isBoostActive) {
                             "$bonusRemainingFormatted remaining · Tap to stack +30m"
                         } else {
-                            "Watch a test rewarded ad to hide banners"
+                            "Watch a short video to hide ads"
                         },
                         color = palette.textMuted,
                         fontSize = 11.sp

@@ -16,9 +16,9 @@ data class VpnGateFetchResult(
 )
 
 /**
- * Fetches live free OpenVPN configs from the official VPN Gate Academic Project API
- * (University of Tsukuba), with automatic fallback to an hourly public HTTPS mirror
- * and local offline caching inside app-private storage.
+ * Fetches live servers from both the official VPN Gate feed and its public HTTPS mirror,
+ * merges them for maximum country diversity, caches locally, and falls back to the bundled
+ * multi-country seed snapshot so servers are ready instantly even on first launch.
  */
 class VpnGateRepository(private val context: Context) {
 
@@ -27,6 +27,7 @@ class VpnGateRepository(private val context: Context) {
         const val FALLBACK_MIRROR_URL =
             "https://raw.githubusercontent.com/GeorgeXie2333/vpngate-list-mirror/main/data/vpngate.csv"
         private const val CACHE_FILE = "vpngate_cache.csv"
+        private const val SEED_ASSET = "vpngate_seed.csv"
         private const val PREF_LAST_SYNC = "vpngate_last_sync_ms"
         private const val PREF_SOURCE_LABEL = "vpngate_source_label"
     }
@@ -35,53 +36,87 @@ class VpnGateRepository(private val context: Context) {
     private val cacheFile = File(context.filesDir, CACHE_FILE)
 
     fun loadCached(): VpnGateFetchResult? {
-        if (!cacheFile.exists()) return null
-        val csv = runCatching { cacheFile.readText() }.getOrNull() ?: return null
+        if (cacheFile.exists()) {
+            val csv = runCatching { cacheFile.readText() }.getOrNull()
+            if (!csv.isNullOrBlank()) {
+                val servers = VpnGateParser.parseCsv(csv)
+                if (servers.isNotEmpty()) {
+                    return VpnGateFetchResult(
+                        servers = servers,
+                        sourceLabel = prefs.getString(PREF_SOURCE_LABEL, "Global Servers") ?: "Global Servers",
+                        fetchedAtMs = prefs.getLong(PREF_LAST_SYNC, cacheFile.lastModified()),
+                        fromCache = true
+                    )
+                }
+            }
+        }
+        return loadBundledSeed()
+    }
+
+    private fun loadBundledSeed(): VpnGateFetchResult? {
+        val csv = runCatching {
+            context.assets.open(SEED_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        }.getOrNull() ?: return null
         val servers = VpnGateParser.parseCsv(csv)
         if (servers.isEmpty()) return null
         return VpnGateFetchResult(
             servers = servers,
-            sourceLabel = prefs.getString(PREF_SOURCE_LABEL, "Cached VPN Gate") ?: "Cached VPN Gate",
-            fetchedAtMs = prefs.getLong(PREF_LAST_SYNC, cacheFile.lastModified()),
+            sourceLabel = "Preloaded",
+            fetchedAtMs = 0L,
             fromCache = true
         )
     }
 
     suspend fun fetchLive(): VpnGateFetchResult = withContext(Dispatchers.IO) {
         val attempts = listOf(
-            PRIMARY_API_URL to "VPN Gate Live",
-            FALLBACK_MIRROR_URL to "VPN Gate Mirror"
+            PRIMARY_API_URL to "Live",
+            FALLBACK_MIRROR_URL to "Mirror"
         )
 
+        val payloads = mutableListOf<String>()
+        var gotPrimary = false
         var lastError: String? = null
+
         for ((url, label) in attempts) {
             try {
                 val csv = httpGet(url)
-                val servers = VpnGateParser.parseCsv(csv)
-                if (servers.isNotEmpty()) {
-                    val now = System.currentTimeMillis()
-                    cacheFile.writeText(csv)
-                    prefs.edit()
-                        .putLong(PREF_LAST_SYNC, now)
-                        .putString(PREF_SOURCE_LABEL, label)
-                        .apply()
-                    return@withContext VpnGateFetchResult(
-                        servers = servers,
-                        sourceLabel = label,
-                        fetchedAtMs = now,
-                        fromCache = false
-                    )
+                if (csv.isNotBlank() && csv.contains(",")) {
+                    payloads.add(csv)
+                    if (label == "Live") gotPrimary = true
                 }
-                lastError = "No valid OpenVPN servers returned from $label."
             } catch (ex: Exception) {
                 lastError = ex.localizedMessage ?: "Network error contacting $label"
+            }
+        }
+
+        if (payloads.isNotEmpty()) {
+            val merged = if (payloads.size > 1) VpnGateParser.mergeRawCsvs(payloads) else payloads.first()
+            val servers = VpnGateParser.parseCsv(merged)
+            if (servers.isNotEmpty()) {
+                val now = System.currentTimeMillis()
+                val label = when {
+                    gotPrimary && payloads.size > 1 -> "Live · Global"
+                    gotPrimary -> "Live"
+                    else -> "Cloud Sync"
+                }
+                cacheFile.writeText(merged)
+                prefs.edit()
+                    .putLong(PREF_LAST_SYNC, now)
+                    .putString(PREF_SOURCE_LABEL, label)
+                    .apply()
+                return@withContext VpnGateFetchResult(
+                    servers = servers,
+                    sourceLabel = label,
+                    fetchedAtMs = now,
+                    fromCache = false
+                )
             }
         }
 
         val cached = loadCached()
         if (cached != null) {
             return@withContext cached.copy(
-                error = "Could not refresh live list (${lastError ?: "offline"}). Showing cached servers."
+                error = "Could not refresh servers right now. Showing saved locations."
             )
         }
         return@withContext VpnGateFetchResult(
@@ -89,22 +124,22 @@ class VpnGateRepository(private val context: Context) {
             sourceLabel = "Offline",
             fetchedAtMs = 0L,
             fromCache = true,
-            error = lastError ?: "Unable to reach VPN Gate."
+            error = lastError ?: "Unable to reach server list."
         )
     }
 
     private fun httpGet(urlString: String): String {
         val connection = (URL(urlString).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
-            connectTimeout = 12_000
-            readTimeout = 18_000
+            connectTimeout = 10_000
+            readTimeout = 16_000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "GlassVPN-Android/1.1")
+            setRequestProperty("User-Agent", "GlassVPN-Android/1.2")
         }
         return try {
             val code = connection.responseCode
             if (code !in 200..299) {
-                throw IllegalStateException("HTTP $code from server")
+                throw IllegalStateException("HTTP $code")
             }
             connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally {

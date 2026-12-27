@@ -21,3 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "GlassVPN"
 include(":app")
+include(":vpnLib")

@@ -17,13 +17,11 @@ enum class ServerFilter(val label: String) {
     ALL("All"),
     FASTEST("Fastest"),
     LOW_PING("Low Ping"),
-    VPNGATE("VPN Gate"),
-    CUSTOM("My .ovpn")
+    CUSTOM("Imported")
 }
 
 enum class EngineMode(val label: String) {
-    COMPANION_OPENVPN("OpenVPN for Android Bridge"),
-    PREVIEW_SIMULATOR("Ready (Open .ovpn via OpenVPN app)")
+    EMBEDDED("Built-in Encrypted Tunnel")
 }
 
 data class OvpnProfile(
@@ -89,7 +87,7 @@ data class DnsOption(
         val ALL = listOf(
             DnsOption("cloudflare", "1.1.1.1", "1.1.1.1"),
             DnsOption("quad9", "9.9.9.9", "9.9.9.9"),
-            DnsOption("pushed", "Pushed", null)
+            DnsOption("pushed", "Auto", null)
         )
     }
 }

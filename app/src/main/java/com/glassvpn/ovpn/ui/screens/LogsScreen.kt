@@ -44,8 +44,8 @@ fun LogsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text("Tunnel Logs", color = palette.textPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("OpenVPN handshake & AdMob event stream", color = palette.textMuted, fontSize = 12.sp)
+                Text("Activity", color = palette.textPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("Live connection & session updates", color = palette.textMuted, fontSize = 12.sp)
             }
             GlassPill(modifier = Modifier.clickable(onClick = onClearLogs)) {
                 Text(

@@ -233,7 +233,7 @@ fun GlassSplashScreen(
                     .padding(horizontal = 4.dp)
             ) {
                 Text(
-                    text = "Encrypted · OpenVPN (.ovpn)",
+                    text = "Encrypted · Fast · Private",
                     color = palette.textMuted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,

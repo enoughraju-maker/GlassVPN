@@ -1,54 +1,46 @@
-# Google Play Store Publish Checklist — GlassVPN
+# GlassVPN v1.2.0 — Publish Checklist
 
-Everything below turns this repo from a working debug build into a live **Google Play Store** release.
+What is **already built & verified** in this repo:
+- **Built-in VPN engine (`:vpnLib`)** based on `ics-openvpn` v0.7.69 (`hoang-rio/vpnLib`, GPLv3) — **no external companion app required**. All 4 ABIs (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) are bundled with `useLegacyPackaging = true`.
+- **Multi-country VPN Gate integration**: 46 real live servers across **9 countries** (`JP`, `KR`, `TH`, `US`, `MM`, `RO`, `SA`, `IT`, `VN`) preloaded in `app/src/main/assets/vpngate_seed.csv`, plus live dual-feed sync (`vpngate.net/api/iphone/` + HTTPS mirror) with round-robin country balancing.
+- **Clean, Play-Store-ready UI**: Minimal/zero `.ovpn` or `OpenVPN` text clutter, clean Settings screen (no dev/test demo buttons), real live speed/MB telemetry from the embedded tunnel engine, Google UMP consent SDK, and live Admin Panel remote config.
+- **Verified builds**: `gradle testDebugUnitTest assembleDebug --no-daemon` AND `gradle assembleRelease --no-daemon` (with R8 minification, resource shrinking, and `lintVitalRelease`) both passed.
 
-## 1. AdMob Setup (Live Monetization)
-- [ ] Create your app in [Google AdMob](https://admob.google.com/) and get real IDs:
-  - App ID (`ca-app-pub-...~...`)
-  - Banner Unit ID
-  - Interstitial Unit ID
-  - Rewarded Unit ID
-- [ ] Replace test IDs in `app/build.gradle.kts` (or `local.properties` via `BuildConfig` / `manifestPlaceholders`):
-  - `ADMOB_APP_ID`
-  - `ADMOB_BANNER_ID`
-  - `ADMOB_INTERSTITIAL_ID`
-  - `ADMOB_REWARDED_ID`
-- [ ] Upload `docs/app-ads.txt` with your real `pub-XXXXXXXXXXXXXXXX` to your developer website root.
-- [ ] In AdMob **Privacy & messaging**, create a GDPR/UMP consent message for EEA/UK/Switzerland users (`ConsentManager.kt` already invokes Google UMP SDK automatically on startup).
+---
 
-## 2. Privacy Policy URL (Required)
-- [ ] Edit the contact email in `docs/privacy-policy.html`.
-- [ ] Enable **GitHub Pages** on `main` -> `/docs` (or host on your own domain) and copy the HTTPS URL into Play Console.
+## Final 4 Steps Before Uploading to Google Play Store
 
-## 3. Target API 36 (Required by Google Play)
-Since August 31, 2026, Google Play requires **new apps and updates to target API 36 (Android 16)**.
-When opening this project in **Android Studio** (with Build-Tools 36 & Gradle 8.11.1+):
-- [ ] Bump `gradle/wrapper/gradle-wrapper.properties` to `gradle-8.11.1-all.zip` (or newer).
-- [ ] Bump AGP in `build.gradle.kts` to `8.9.1+`.
-- [ ] Bump `compileSdk = 36` and `targetSdk = 36` in `app/build.gradle.kts`.
+### 1. Enable Live Privacy Policy URL
+1. Go to GitHub repo **Settings → Pages**.
+2. Set **Branch: `main`**, **Folder: `/docs`**, and Save.
+3. Verify your URL works: `https://enoughraju-maker.github.io/GlassVPN/privacy-policy.html`.
+4. Save that URL in your live **Admin Panel → App Settings**.
 
-## 4. OpenVPN Tunnel Engine Choice
-- **Current build (zero-bloat, Play-safe):** Fetches live **VPN Gate** `.ovpn` files + supports manual `.ovpn` import, and opens/shares configs in 1 tap with the audited open-source **OpenVPN for Android** (`de.blinkt.openvpn`) app via `FileProvider` (with one-tap Play Store link if not installed).
-- **Optional single-APK standalone engine:** If you want tunnels to run *inside* GlassVPN with zero companion app, clone `schwabe/ics-openvpn` (GPLv2) or compile `openvpn3` with Android NDK (16 KB page-size aligned for Android 15+/16) and wire it into `IcsOpenVpnBridge.kt`. Note: GPLv2 requires publishing your modified source code.
+### 2. Switch to Real AdMob IDs (when approved)
+1. Update **Admin Panel → Ads Control** with your real Banner, Interstitial, and Rewarded ad unit IDs.
+2. Add your real `ADMOB_APP_ID` (and fallback IDs) to `local.properties` (never commit secrets):
+   ```properties
+   ADMOB_APP_ID=ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY
+   ADMOB_BANNER_ID=ca-app-pub-XXXXXXXXXXXXXXXX/1111111111
+   ADMOB_INTERSTITIAL_ID=ca-app-pub-XXXXXXXXXXXXXXXX/2222222222
+   ADMOB_REWARDED_ID=ca-app-pub-XXXXXXXXXXXXXXXX/3333333333
+   ```
+3. Update `docs/app-ads.txt` with your real AdMob publisher ID.
 
-## 5. Release Signing & `.aab` Build
-```bash
-keytool -genkey -v -keystore glassvpn-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias glassvpn
-```
-Add your keystore path/passwords to `local.properties` (never commit `.jks` or passwords to Git!):
-```properties
-RELEASE_STORE_FILE=/path/to/glassvpn-release.jks
-RELEASE_STORE_PASSWORD=your_store_password
-RELEASE_KEY_ALIAS=glassvpn
-RELEASE_KEY_PASSWORD=your_key_password
-```
-Then build the Play Store bundle:
-```bash
-./gradlew bundleRelease
-```
-Upload `app/build/outputs/bundle/release/app-release.aab` to Play Console.
+### 3. Bump to Target API 36 & Build Signed `.aab` in Android Studio
+Current VM toolchain builds cleanly on **API 35** (`Gradle 8.8`, `AGP 8.6.1`). For Google Play uploads:
+1. Open `/GlassVPN` in Android Studio and upgrade Gradle wrapper to `8.11.1+` and AGP to `8.9.1+`.
+2. Change `compileSdk = 36` and `targetSdk = 36` in `app/build.gradle.kts` (and `compileSdk 36` in `vpnLib/build.gradle`).
+3. Add your private upload keystore to `local.properties`:
+   ```properties
+   RELEASE_STORE_FILE=/absolute/path/to/upload.jks
+   RELEASE_STORE_PASSWORD=...
+   RELEASE_KEY_ALIAS=...
+   RELEASE_KEY_PASSWORD=...
+   ```
+4. Build via **Build → Generate Signed App Bundle / APK → Android App Bundle (`.aab`)**.
 
-## 6. Play Console Declarations
-- [ ] **VPNService Declaration**: Explain clearly that GlassVPN is a user-initiated OpenVPN client using VPN Gate volunteer servers & user-imported `.ovpn` files.
-- [ ] **Data Safety Form**: Declare Google AdMob Advertising ID / diagnostics collection (no account data, no browsing history collected by GlassVPN).
-- [ ] **Content Rating & Store Listing**: Upload icon (`512x512`), feature graphic (`1024x500`), and 4+ phone screenshots.
+### 4. Google Play Console Declarations & Open-Source Notice
+1. Fill out the **VPNService declaration** (explain GlassVPN provides encrypted user-initiated VPN tunneling).
+2. Complete the **Data Safety** form (disclose AdMob advertising ID / diagnostics and note VPN traffic is routed through selected servers without logging by the app).
+3. Keep this repository public (or ship a source-offer notice) to comply with the **GPLv3 license** of the embedded `:vpnLib` module (`vpnLib/LICENSE` and `vpnLib/doc/ICS-OPENVPN-LICENSE.txt`).

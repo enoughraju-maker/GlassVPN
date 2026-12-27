@@ -1,5 +1,6 @@
 package com.glassvpn.ovpn.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,14 +34,10 @@ fun SettingsScreen(
     state: GlassVpnUiState,
     onToggleAutoReconnect: () -> Unit,
     onToggleBlockIpv6: () -> Unit,
-    onToggleKillSwitchReminder: () -> Unit,
     onToggleLightGlass: () -> Unit,
     onSelectDns: (DnsOption) -> Unit,
     onWatchRewardAd: () -> Unit,
-    onShowTestInterstitial: () -> Unit,
-    onReplaySplash: () -> Unit,
     onOpenSystemVpnSettings: () -> Unit,
-    onInstallOpenVpnApp: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
     onOpenPrivacyConsent: () -> Unit
 ) {
@@ -57,79 +53,36 @@ fun SettingsScreen(
     ) {
         Column {
             Text("Settings", color = palette.textPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text("Tunnel policy, VPN Gate, Privacy & Ads", color = palette.textMuted, fontSize = 12.sp)
+            Text("Connection, DNS & privacy preferences", color = palette.textMuted, fontSize = 12.sp)
         }
 
-        RewardedBoostCard(
-            bonusRemainingFormatted = state.bonusRemainingFormatted,
-            isBoostActive = state.isBoostActive,
-            onWatchRewardAd = onWatchRewardAd
-        )
-
-        // OpenVPN companion engine helper card
-        GlassSurface(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (state.isCompanionInstalled) "OpenVPN Engine Ready" else "Install OpenVPN for Android",
-                        color = palette.textPrimary,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = if (state.isCompanionInstalled) {
-                            "de.blinkt.openvpn connected for live .ovpn tunnels"
-                        } else {
-                            "Required for real VPN Gate .ovpn tunneling"
-                        },
-                        color = palette.textMuted,
-                        fontSize = 11.sp
-                    )
-                }
-                GlassPill(modifier = Modifier.clickable(onClick = onInstallOpenVpnApp)) {
-                    Text(
-                        text = if (state.isCompanionInstalled) "Open" else "Install",
-                        color = if (state.isCompanionInstalled) palette.statusConnected else palette.statusIdle,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                    )
-                }
-            }
+        AnimatedVisibility(visible = state.remoteAdsEnabled && state.remoteRewardedEnabled) {
+            RewardedBoostCard(
+                bonusRemainingFormatted = state.bonusRemainingFormatted,
+                isBoostActive = state.isBoostActive,
+                onWatchRewardAd = onWatchRewardAd
+            )
         }
 
         GlassSurface(modifier = Modifier.fillMaxWidth(), cornerRadius = 26.dp) {
             Column {
                 SettingSwitchRow(
-                    title = "Kill Switch Reminder",
-                    subtitle = "Tap below to open Android VPN settings",
-                    checked = state.killSwitchReminder,
-                    onCheckedChange = { onToggleKillSwitchReminder() }
-                )
-                HorizontalDivider(color = palette.divider)
-                SettingSwitchRow(
                     title = "Auto-Reconnect",
-                    subtitle = "Retry tunnel when switching Wi-Fi / 5G",
+                    subtitle = "Keep protection active across Wi-Fi & mobile data",
                     checked = state.autoReconnect,
                     onCheckedChange = { onToggleAutoReconnect() }
                 )
                 HorizontalDivider(color = palette.divider)
                 SettingSwitchRow(
                     title = "IPv6 Leak Protection",
-                    subtitle = "Route or block non-tunnel IPv6 traffic",
+                    subtitle = "Route IPv6 traffic through the encrypted tunnel",
                     checked = state.blockIpv6,
                     onCheckedChange = { onToggleBlockIpv6() }
                 )
                 HorizontalDivider(color = palette.divider)
                 SettingSwitchRow(
-                    title = "Light Glass Wallpaper",
-                    subtitle = "Switch between dark & daylight frosted glass",
+                    title = "Light Glass Theme",
+                    subtitle = "Switch between dark & daylight glass appearance",
                     checked = state.isLightGlass,
                     onCheckedChange = { onToggleLightGlass() }
                 )
@@ -180,7 +133,7 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    "PRIVACY & SYSTEM",
+                    "PRIVACY & SECURITY",
                     color = palette.textMuted,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -196,7 +149,7 @@ fun SettingsScreen(
                             .clickable(onClick = onOpenSystemVpnSettings)
                     ) {
                         Text(
-                            "Kill Switch",
+                            "Always-On VPN",
                             color = palette.textPrimary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
@@ -227,7 +180,7 @@ fun SettingsScreen(
                         .clickable(onClick = onOpenPrivacyConsent)
                 ) {
                     Text(
-                        "Ad Privacy Options (UMP Consent)",
+                        "Ad Privacy Preferences",
                         color = palette.textMuted,
                         fontSize = 12.sp,
                         modifier = Modifier
@@ -241,63 +194,11 @@ fun SettingsScreen(
         GlassSurface(modifier = Modifier.fillMaxWidth(), cornerRadius = 26.dp) {
             Column(
                 modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    "ADS & ANIMATION DEMO",
-                    color = palette.textMuted,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.sp
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    GlassPill(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable(onClick = onShowTestInterstitial)
-                    ) {
-                        Text(
-                            "Test Interstitial",
-                            color = palette.textPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .padding(vertical = 10.dp)
-                        )
-                    }
-                    GlassPill(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable(onClick = onReplaySplash)
-                    ) {
-                        Text(
-                            "Replay Splash",
-                            color = palette.statusConnected,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .padding(vertical = 10.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        GlassSurface(modifier = Modifier.fillMaxWidth(), cornerRadius = 26.dp) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                InfoRow("Server Source", "VPN Gate + Custom .ovpn")
-                InfoRow("Engine Mode", state.engineMode.label)
-                InfoRow("Rewarded Watched", state.rewardedAdsWatched.toString())
+                InfoRow("App", "GlassVPN")
                 InfoRow("Version", BuildConfig.VERSION_NAME)
-                InfoRow("Package", BuildConfig.APPLICATION_ID)
+                InfoRow("Protection", "AES Encrypted Tunnel")
             }
         }
     }
@@ -341,6 +242,6 @@ private fun InfoRow(label: String, value: String) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(label, color = palette.textMuted, fontSize = 12.sp)
-        Text(value, color = palette.textPrimary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+        Text(value, color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
 }
