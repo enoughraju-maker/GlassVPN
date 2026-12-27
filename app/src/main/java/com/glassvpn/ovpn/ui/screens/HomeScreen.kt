@@ -51,7 +51,6 @@ import com.glassvpn.ovpn.ui.components.GlassPill
 import com.glassvpn.ovpn.ui.components.GlassSurface
 import com.glassvpn.ovpn.ui.components.PowerOrbButton
 import com.glassvpn.ovpn.ui.components.RewardedBoostCard
-import com.glassvpn.ovpn.ui.components.SpeedSparkline
 import com.glassvpn.ovpn.ui.theme.LocalGlassPalette
 
 @Composable
@@ -373,31 +372,6 @@ fun HomeScreen(
                         fontSize = 11.sp
                     )
                 }
-            }
-        }
-
-        // Sparkline Graph
-        GlassSurface(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Live Traffic",
-                        color = palette.textPrimary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        text = if (state.vpnStatus == VpnStatus.CONNECTED) profile?.ipAddress?.ifBlank { "Active" } ?: "Active" else "Standby",
-                        color = palette.textMuted,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                SpeedSparkline(samples = state.throughputHistory, status = state.vpnStatus)
             }
         }
 
