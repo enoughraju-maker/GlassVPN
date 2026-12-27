@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>GlassVPN v1.2.4 — Complete Buyer Documentation</title>
+  <title>GlassVPN — Zero-Coding Beginner Guide (Build, Publish &amp; Earn)</title>
   <style>
     :root {
       --bg: #070913;
@@ -12,14 +12,14 @@
       --surface-strong: rgba(255, 255, 255, 0.11);
       --border: rgba(255, 255, 255, 0.14);
       --text: #f8fafc;
-      --muted: #cbd5e1;
+      --muted: #dbe4f0;
       --subtle: #94a3b8;
       --accent: #38bdf8;
       --accent-2: #34d399;
       --warn: #fbbf24;
+      --danger: #fb7185;
       --code-bg: #0d1326;
-      --backdrop: rgba(2, 6, 23, 0.68);
-      --topbar-h: 60px;
+      --topbar-h: 58px;
     }
     body.light {
       --bg: #f1f5f9;
@@ -33,8 +33,8 @@
       --accent: #0284c7;
       --accent-2: #059669;
       --warn: #b45309;
+      --danger: #e11d48;
       --code-bg: #0f172a;
-      --backdrop: rgba(15, 23, 42, 0.45);
     }
     *, *::before, *::after { box-sizing: border-box; }
     html {
@@ -47,12 +47,12 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.65;
+      line-height: 1.7;
       overflow-x: hidden;
       width: 100%;
     }
 
-    /* Mobile / Tablet Sticky Top Header (hidden on desktop) */
+    /* WebView-safe Sticky Mobile Top Header */
     .mobile-topbar {
       display: none;
       position: sticky;
@@ -73,7 +73,7 @@
       min-width: 0;
     }
     .mobile-topbar-title {
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
@@ -98,39 +98,29 @@
     /* Main Grid Layout */
     .layout {
       display: grid;
-      grid-template-columns: 270px minmax(0, 1fr);
+      grid-template-columns: 276px minmax(0, 1fr);
       min-height: 100%;
       width: 100%;
       max-width: 100%;
     }
 
-    /* Backdrop kept unused/hidden for clean compatibility */
-    .drawer-backdrop { display: none !important; }
-
-    /* Sidebar Navigation (sticky on desktop, inline collapsible panel on mobile) */
+    /* Sidebar Navigation (sticky on desktop, inline dropdown on mobile) */
     aside {
       position: sticky;
       top: 0;
       height: 100vh;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: 24px 16px;
+      padding: 22px 16px;
       background: var(--sidebar-bg);
       border-right: 1px solid var(--border);
       z-index: 30;
-    }
-    .sidebar-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 4px;
     }
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
-      min-width: 0;
+      margin-bottom: 4px;
     }
     .badge-icon {
       width: 34px;
@@ -146,8 +136,7 @@
       flex-shrink: 0;
     }
     .brand h1 { font-size: 17px; margin: 0; }
-    .drawer-close { display: none; }
-    .ver { font-size: 12px; color: var(--subtle); margin-bottom: 16px; }
+    .ver { font-size: 12px; color: var(--subtle); margin-bottom: 14px; }
     .theme-btn {
       width: 100%;
       padding: 9px 12px;
@@ -162,12 +151,12 @@
     }
     nav a {
       display: block;
-      padding: 8px 11px;
+      padding: 7.5px 11px;
       margin-bottom: 2px;
       border-radius: 8px;
       color: var(--muted);
       text-decoration: none;
-      font-size: 13.5px;
+      font-size: 13px;
       transition: background 0.15s, color 0.15s;
     }
     nav a:hover, nav a.active {
@@ -179,16 +168,16 @@
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--subtle);
-      padding: 14px 11px 4px;
+      padding: 13px 11px 4px;
       font-weight: 700;
     }
 
-    /* Main Content Area */
+    /* Main Content */
     main {
       width: 100%;
-      max-width: 920px;
+      max-width: 900px;
       min-width: 0;
-      padding: 36px 40px 80px;
+      padding: 34px 38px 80px;
       margin: 0 auto;
     }
     .hero {
@@ -196,18 +185,27 @@
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: clamp(20px, 3vw, 30px);
-      margin-bottom: 30px;
+      margin-bottom: 28px;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--accent-2);
+      margin-bottom: 8px;
     }
     .hero h2 {
-      margin: 0 0 8px;
-      font-size: clamp(22px, 3.2vw, 30px);
-      line-height: 1.25;
+      margin: 0 0 10px;
+      font-size: clamp(22px, 3.2vw, 31px);
+      line-height: 1.24;
       letter-spacing: -0.02em;
     }
     .hero p {
       margin: 0;
       color: var(--muted);
-      font-size: clamp(13.5px, 1.8vw, 15px);
+      font-size: clamp(14px, 1.8vw, 15.5px);
     }
     .chips {
       display: flex;
@@ -226,21 +224,67 @@
     }
     .chip.green { color: var(--accent-2); }
 
+    /* Visual Roadmap Cards */
+    .roadmap {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin: 18px 0 10px;
+    }
+    .road-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+    .road-card:hover { border-color: var(--accent); }
+    .road-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 12.5px;
+      margin-bottom: 8px;
+    }
+    .road-card strong { display: block; font-size: 14px; margin-bottom: 3px; }
+    .road-card span { font-size: 12px; color: var(--subtle); }
+
     section {
-      margin-bottom: 38px;
+      margin-bottom: 40px;
       scroll-margin-top: 24px;
       min-width: 0;
     }
+    .step-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .step-badge.green { background: rgba(52, 211, 153, 0.16); color: var(--accent-2); }
+    .step-badge.gold { background: rgba(251, 191, 36, 0.16); color: var(--warn); }
+
     section > h2 {
-      font-size: clamp(18px, 2.5vw, 22px);
+      font-size: clamp(19px, 2.5vw, 23px);
       line-height: 1.3;
       border-bottom: 1px solid var(--border);
       padding-bottom: 8px;
       margin: 0 0 14px;
     }
     h3 {
-      font-size: 15.5px;
-      margin: 20px 0 8px;
+      font-size: 16px;
+      margin: 22px 0 8px;
       color: var(--accent);
     }
     p, li {
@@ -250,7 +294,9 @@
       word-wrap: break-word;
     }
     ul, ol { padding-left: 20px; }
-    li { margin-bottom: 6px; }
+    li { margin-bottom: 8px; }
+    strong { color: var(--text); }
+
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.86em;
@@ -262,7 +308,41 @@
       word-break: break-word;
     }
 
-    /* Code Blocks with non-overlapping header strip */
+    /* Step-by-step Action Box */
+    .action-list {
+      list-style: none;
+      padding: 0;
+      margin: 14px 0;
+      display: grid;
+      gap: 10px;
+    }
+    .action-list li {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 0;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .dot-num {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #070913;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+    .action-body { min-width: 0; flex: 1; }
+
+    /* Code Blocks with non-overlapping top bar */
     .pre-wrap {
       margin: 12px 0 18px;
       border-radius: 12px;
@@ -275,22 +355,24 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 6px 10px 6px 14px;
-      background: rgba(255, 255, 255, 0.05);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 8px;
+      padding: 7px 10px 7px 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
       font-size: 11px;
       color: #94a3b8;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
     .copy-btn {
       font-size: 11px;
-      padding: 3px 9px;
+      padding: 3px 10px;
       border-radius: 6px;
       border: 1px solid rgba(255,255,255,0.22);
-      background: rgba(255,255,255,0.09);
+      background: rgba(255,255,255,0.1);
       color: #f8fafc;
       cursor: pointer;
       white-space: nowrap;
+      font-weight: 600;
     }
     pre {
       margin: 0;
@@ -310,13 +392,39 @@
       margin: 14px 0;
       border: 1px solid var(--border);
       background: var(--surface);
-      font-size: 13.5px;
+      font-size: 13.8px;
       color: var(--muted);
     }
-    .callout.warn { border-left: 4px solid var(--warn); }
     .callout.ok { border-left: 4px solid var(--accent-2); }
+    .callout.warn { border-left: 4px solid var(--warn); }
+    .callout.danger { border-left: 4px solid var(--danger); }
 
-    /* Horizontally Scrollable Responsive Tables */
+    /* Responsive Color Swatch Row */
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .swatch {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .swatch-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.2);
+      flex-shrink: 0;
+    }
+
+    /* Responsive Scrollable Tables */
     .table-wrap {
       width: 100%;
       overflow-x: auto;
@@ -328,7 +436,7 @@
     }
     table {
       width: 100%;
-      min-width: 520px;
+      min-width: 500px;
       border-collapse: collapse;
       font-size: 13.2px;
     }
@@ -342,6 +450,34 @@
     td { color: var(--muted); }
     tr:last-child td { border-bottom: none; }
 
+    /* Interactive Checklist */
+    .checklist {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0;
+      display: grid;
+      gap: 8px;
+    }
+    .checklist label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13.8px;
+      color: var(--muted);
+    }
+    .checklist input[type="checkbox"] {
+      margin-top: 4px;
+      accent-color: #34d399;
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
     footer {
       border-top: 1px solid var(--border);
       padding-top: 18px;
@@ -349,7 +485,7 @@
       font-size: 12.5px;
     }
 
-    /* Tablet & Mobile Responsive Rules (WebView-safe, zero clipping) */
+    /* Mobile & Tablet Responsive Layout (WebView-safe, ZERO clipping) */
     @media (max-width: 900px) {
       .mobile-topbar {
         display: flex;
@@ -362,9 +498,8 @@
         position: static;
         width: 100%;
         height: auto;
-        max-height: none;
         overflow: visible;
-        padding: 12px 16px 18px;
+        padding: 10px 14px 16px;
         border-right: none;
         border-bottom: 1px solid var(--border);
         background: var(--sidebar-bg);
@@ -372,7 +507,7 @@
       aside.open {
         display: block;
       }
-      aside .sidebar-head,
+      aside .brand,
       aside .ver,
       aside .theme-btn {
         display: none;
@@ -380,39 +515,43 @@
       aside nav {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 4px 8px;
+        gap: 6px;
       }
       aside nav .section-label {
         grid-column: 1 / -1;
         padding: 10px 4px 2px;
       }
       aside nav a {
-        font-size: 13px;
+        font-size: 12.8px;
         padding: 8px 10px;
         background: var(--surface);
         border: 1px solid var(--border);
       }
       main {
-        padding: 20px 16px 64px;
+        padding: 18px 15px 60px;
       }
       section {
         scroll-margin-top: calc(var(--topbar-h) + 14px);
       }
     }
 
-    @media (max-width: 480px) {
+    @media (max-width: 520px) {
       aside nav {
         grid-template-columns: 1fr;
       }
+      .roadmap {
+        grid-template-columns: 1fr;
+      }
       main {
-        padding: 16px 13px 56px;
+        padding: 14px 12px 54px;
       }
       .hero {
         border-radius: 16px;
-        padding: 18px 16px;
+        padding: 18px 14px;
       }
-      .pre-wrap, .table-wrap, .callout {
-        border-radius: 10px;
+      .action-list li {
+        padding: 10px 12px;
+        gap: 10px;
       }
       pre {
         font-size: 11.4px;
@@ -421,202 +560,223 @@
       p, li {
         font-size: 13.8px;
       }
-      ul, ol {
-        padding-left: 18px;
-      }
     }
   </style>
 </head>
 <body>
-  <!-- Sticky Mobile Header -->
+  <!-- Sticky Mobile Header (No backdrop-filter, WebView-safe) -->
   <header class="mobile-topbar">
     <div class="mobile-topbar-left">
       <button class="icon-btn" id="menuToggle" aria-label="Open menu">☰</button>
       <div class="badge-icon" style="width:28px;height:28px;font-size:13px;border-radius:8px;">G</div>
-      <span class="mobile-topbar-title">GlassVPN Docs v1.2.4</span>
+      <span class="mobile-topbar-title">GlassVPN Easy Guide</span>
     </div>
     <button class="icon-btn" id="themeToggleMobile" aria-label="Toggle theme">☀</button>
   </header>
 
-  <div class="drawer-backdrop" id="drawerBackdrop"></div>
-
   <div class="layout">
     <aside id="sidebar">
-      <div class="sidebar-head">
-        <div class="brand">
-          <div class="badge-icon">G</div>
-          <h1>GlassVPN</h1>
-        </div>
-        <button class="icon-btn drawer-close" id="drawerClose" aria-label="Close menu">✕</button>
+      <div class="brand">
+        <div class="badge-icon">G</div>
+        <h1>GlassVPN</h1>
       </div>
-      <div class="ver">Buyer Documentation · v1.2.4</div>
+      <div class="ver">No-Coding Beginner Guide · v1.2.4</div>
       <button class="theme-btn" id="themeToggle">Switch Light / Dark</button>
       <nav id="tocNav">
-        <div class="section-label">Getting Started</div>
-        <a href="#overview">1. Overview &amp; Features</a>
-        <a href="#structure">2. Project Structure</a>
-        <a href="#requirements">3. Requirements</a>
-        <a href="#quickstart">4. Run Android App</a>
+        <div class="section-label">Start Here</div>
+        <a href="#roadmap">Full Roadmap (6 Steps)</a>
+        <a href="#step1">Step 1: Free Tools to Install</a>
+        <a href="#step2">Step 2: Open &amp; Test on Phone</a>
 
-        <div class="section-label">Customization</div>
-        <a href="#reskin">5. Reskin &amp; Branding</a>
-        <a href="#admob">6. AdMob &amp; UMP Consent</a>
-        <a href="#browser">7. Private Browser Settings</a>
+        <div class="section-label">Make It Yours</div>
+        <a href="#step3">Step 3: Change Name, Logo &amp; Colors</a>
+        <a href="#step4">Step 4: Connect AdMob &amp; Earn Money</a>
+        <a href="#step5">Step 5: Setup Live Admin Panel</a>
 
-        <div class="section-label">Backend &amp; Admin Panel</div>
-        <a href="#admin">8. Admin Panel Setup</a>
-        <a href="#api">9. Real-Time API (SSE)</a>
+        <div class="section-label">Launch &amp; Earn</div>
+        <a href="#step6">Step 6: Upload to Play Store</a>
+        <a href="#money">How to Grow &amp; Earn More</a>
+        <a href="#checklist">Final Go-Live Checklist</a>
 
-        <div class="section-label">Release &amp; Legal</div>
-        <a href="#publish">10. Play Store Release (.aab)</a>
-        <a href="#troubleshooting">11. Troubleshooting &amp; FAQ</a>
-        <a href="#license">12. GPLv3 &amp; Licenses</a>
+        <div class="section-label">Help</div>
+        <a href="#glossary">Simple Word Dictionary</a>
+        <a href="#faq">Common Problems &amp; Fixes</a>
+        <a href="#files">Important File Map</a>
+        <a href="#license">License Notice (GPLv3)</a>
       </nav>
     </aside>
 
     <main>
       <div class="hero">
-        <h2>GlassVPN Android + Live Admin Panel</h2>
-        <p>Complete developer &amp; white-label buyer documentation for building, rebranding, configuring ads, deploying the real-time Admin Panel, and publishing to Google Play.</p>
+        <span class="eyebrow">100% Beginner Friendly · No Coding Needed</span>
+        <h2>Build, Launch &amp; Earn From Your Own VPN App</h2>
+        <p>Follow these <strong>6 simple click-by-click steps</strong> — even if you have never written a single line of code in your life. Every copy-paste command and exact file location is right here.</p>
         <div class="chips">
-          <span class="chip">Kotlin + Jetpack Compose</span>
-          <span class="chip green">Built-in VPN Engine (:vpnLib)</span>
-          <span class="chip">16 KB Aligned (64-bit)</span>
-          <span class="chip green">Real-Time SSE Admin Sync</span>
-          <span class="chip">AdMob + UMP Consent</span>
+          <span class="chip green">Zero Coding Required</span>
+          <span class="chip">Dark &amp; Light Glass UI</span>
+          <span class="chip green">Built-in VPN Engine</span>
+          <span class="chip">AdMob Money System</span>
+          <span class="chip">Live Admin Panel</span>
           <span class="chip">Private Browser</span>
         </div>
       </div>
 
-      <section id="overview">
-        <h2>1. Overview &amp; Key Features</h2>
-        <p><strong>GlassVPN</strong> is a modern Android VPN client styled with an iOS-inspired frosted glass interface (Dark &amp; Light themes). It ships with an embedded native OpenVPN-compatible engine (<code>:vpnLib</code>, derived from <code>ics-openvpn</code> v0.7.69), so users can connect directly inside the app without installing any companion app.</p>
-        <ul>
-          <li><strong>Built-in Encrypted Tunnel:</strong> Prebuilt native binaries for <code>arm64-v8a</code>, <code>armeabi-v7a</code>, <code>x86</code>, and <code>x86_64</code> (all 64-bit ABIs verified 16 KB page-size aligned).</li>
-          <li><strong>Multi-Country Server Discovery:</strong> Bundled seed list (<code>assets/vpngate_seed.csv</code>) plus dual-feed live VPN Gate sync with round-robin country balancing so smaller countries stay visible alongside JP/KR.</li>
-          <li><strong>Animated Splash Screen &amp; Liquid Glass UI:</strong> Dual sonar rings, vector shield draw animation, specular sheen cards, floating spring-animated 4-tab navigation bar (<strong>VPN · Servers · Browser · Settings</strong>).</li>
-          <li><strong>Private Incognito Browser:</strong> Built-in privacy-first WebView browser with cookies disabled, no cache, no saved form data, DuckDuckGo search, Safe Browsing, HTTPS enforcement, <em>Check My IP</em> shortcut, and 1-tap session wipe.</li>
-          <li><strong>Google AdMob + Rewarded Boost + UMP:</strong> Banner, Interstitial, and optional Rewarded Video (+30 min ad-free boost) with GDPR/UMP consent flow.</li>
-          <li><strong>Real-Time Web Admin Panel (React + Express + Firestore):</strong> Toggle ads, swap AdMob unit IDs, upload/publish servers, edit Privacy Policy URL &amp; support email, toggle Maintenance Mode, set Minimum App Version Code, and post app notices. Changes push live to running apps via Server-Sent Events (<code>/api/public/stream</code>).</li>
-        </ul>
-      </section>
-
-      <section id="structure">
-        <h2>2. Project Structure</h2>
-        <div class="pre-wrap">
-          <div class="pre-bar"><span>folder-tree</span><button class="copy-btn">Copy</button></div>
-<pre>GlassVPN/
-├── app/                                # Android app module (Kotlin + Compose)
-│   ├── build.gradle.kts                # App ID, version, SDK, AdMob/API placeholders
-│   ├── proguard-rules.pro              # R8 keep rules for :vpnLib &amp; data models
-│   └── src/main/
-│       ├── AndroidManifest.xml         # VpnService, FileProvider, AdMob metadata
-│       ├── assets/vpngate_seed.csv     # Preloaded multi-country server snapshot
-│       ├── res/values/strings.xml      # App name &amp; notification branding
-│       ├── res/drawable/               # Adaptive launcher icon foreground/background
-│       └── java/com/glassvpn/ovpn/
-│           ├── MainActivity.kt         # Navigation, UMP consent, SSE lifecycle, maintenance UI
-│           ├── ads/                    # AdMobManager.kt, ConsentManager.kt
-│           ├── data/                   # OvpnParser, VpnGateParser, VpnGateRepository, RemoteConfigClient
-│           ├── vpn/EmbeddedVpnEngine.kt# Wrapper around :vpnLib (connect/disconnect/telemetry)
-│           └── ui/
-│               ├── GlassVpnViewModel.kt# State, live SSE sync, server filtering, preferences
-│               ├── theme/GlassTheme.kt # Dark &amp; Light Liquid Glass color palettes
-│               ├── components/         # GlassComponents.kt, AdSlots.kt
-│               └── screens/            # SplashScreen, HomeScreen, ServersScreen, PrivateBrowserScreen, SettingsScreen
-├── vpnLib/                             # Embedded GPLv3 OpenVPN engine module (prebuilt .so)
-│   ├── LICENSE                         # GPLv3 license text (keep intact)
-│   └── doc/ICS-OPENVPN-LICENSE.txt     # Upstream ics-openvpn license notice (keep intact)
-├── admin-panel/                        # React + Vite + Express + Firebase Admin backend
-│   ├── server.js                       # Public API, SSE live stream, VPN Gate proxy
-│   ├── firestore.rules                 # Single-admin locked Firestore security rules
-│   ├── firebase-blueprint.json         # Data schema blueprint
-│   └── src/                            # App.tsx, firebase.ts, ovpn.ts
-├── docs/                               # Static Privacy Policy &amp; app-ads.txt template
-│   ├── privacy-policy.html
-│   └── app-ads.txt
-├── PLAY_STORE_KIT.md                   # Copy-paste Store Listing, Data Safety &amp; VPNService form
-└── PUBLISH_CHECKLIST.md                # Release checklist</pre>
+      <!-- ROADMAP -->
+      <section id="roadmap">
+        <h2>Your Simple 6-Step Roadmap</h2>
+        <p>You do <strong>not</strong> need to understand programming. Just treat this like assembling IKEA furniture — follow Step 1 through Step 6 in order, and tick off boxes as you go.</p>
+        <div class="roadmap">
+          <a class="road-card" href="#step1">
+            <div class="road-num">1</div>
+            <strong>Install Free Tools</strong>
+            <span>~20 min · Android Studio &amp; accounts</span>
+          </a>
+          <a class="road-card" href="#step2">
+            <div class="road-num">2</div>
+            <strong>Test App on Your Phone</strong>
+            <span>~10 min · See it running live</span>
+          </a>
+          <a class="road-card" href="#step3">
+            <div class="road-num">3</div>
+            <strong>Make It Your Brand</strong>
+            <span>~10 min · Name, logo &amp; colors</span>
+          </a>
+          <a class="road-card" href="#step4">
+            <div class="road-num">4</div>
+            <strong>Turn On AdMob Ads</strong>
+            <span>~15 min · Set up earnings</span>
+          </a>
+          <a class="road-card" href="#step5">
+            <div class="road-num">5</div>
+            <strong>Launch Admin Panel</strong>
+            <span>~20 min · Control app remotely</span>
+          </a>
+          <a class="road-card" href="#step6">
+            <div class="road-num">6</div>
+            <strong>Upload to Play Store</strong>
+            <span>~25 min · Go live to the world!</span>
+          </a>
         </div>
       </section>
 
-      <section id="requirements">
-        <h2>3. Requirements &amp; Compatibility</h2>
+      <!-- STEP 1 -->
+      <section id="step1">
+        <span class="step-badge">Step 1 of 6 · ~20 minutes</span>
+        <h2>Install the Free Tools &amp; Create Accounts</h2>
+        <p>Before opening the project, install <strong>one free program</strong> on your computer and create your accounts:</p>
         <div class="table-wrap">
           <table>
-            <tr><th>Component</th><th>Version / Notes</th></tr>
-            <tr><td>Android Studio</td><td>Ladybug (2024.2+) or newer</td></tr>
-            <tr><td>JDK</td><td>Java 17 (bundled with Android Studio)</td></tr>
-            <tr><td>Current Gradle / AGP</td><td>Gradle 8.8 / AGP 8.6.1 / Kotlin 2.0.21 (builds cleanly on API 35)</td></tr>
-            <tr><td>Play Store Target API</td><td>Upgrade to Gradle 8.11.1+ / AGP 8.9.1+ and <code>compileSdk = 36</code>, <code>targetSdk = 36</code> in Android Studio before Play Store upload</td></tr>
-            <tr><td>Min Android Version</td><td>Android 8.0 Oreo (<code>minSdk = 26</code>)</td></tr>
-            <tr><td>Native ABIs</td><td><code>arm64-v8a</code>, <code>armeabi-v7a</code>, <code>x86</code>, <code>x86_64</code> (<code>useLegacyPackaging = true</code>)</td></tr>
-            <tr><td>Admin Panel Backend</td><td>Node.js 22+, Firebase project (Auth + Firestore), Cloud Run or any Node host</td></tr>
+            <tr><th>Tool / Account</th><th>Cost</th><th>What It Does (In Simple Words)</th></tr>
+            <tr><td><strong>Android Studio</strong></td><td>Free</td><td>The program that turns this folder into an Android app for your phone &amp; Play Store.</td></tr>
+            <tr><td><strong>Google Account</strong></td><td>Free</td><td>Used for Firebase, AdMob, and Google Play Console.</td></tr>
+            <tr><td><strong>Google AdMob Account</strong></td><td>Free</td><td>The ad company that puts ads in your app and <strong>pays you money</strong>.</td></tr>
+            <tr><td><strong>Firebase Account</strong></td><td>Free</td><td>Hosts your Admin Panel login &amp; live app settings database.</td></tr>
+            <tr><td><strong>Google Play Console</strong></td><td>$25 (once)</td><td>Required once in a lifetime by Google to publish apps on the Play Store.</td></tr>
           </table>
         </div>
-      </section>
-
-      <section id="quickstart">
-        <h2>4. Quick Start: Build &amp; Run Android App</h2>
-        <ol>
-          <li>Open Android Studio and choose <strong>File → Open</strong>, then select the <code>GlassVPN</code> root folder.</li>
-          <li>Wait for Gradle Sync to finish. (On first run, Gradle downloads Compose, AdMob, and UMP dependencies.)</li>
-          <li>Verify your device or emulator is running Android 8.0 (API 26) or newer.</li>
-          <li>Click <strong>Run ▶</strong> (or build from terminal):</li>
+        <ol class="action-list">
+          <li><span class="dot-num">1</span><div class="action-body">Search Google for <strong>"Download Android Studio"</strong> (official site: <code>developer.android.com/studio</code>). Download and install it by clicking <strong>Next → Next → Finish</strong> (leave all checkboxes default).</div></li>
+          <li><span class="dot-num">2</span><div class="action-body">Unzip your <strong>GlassVPN</strong> folder somewhere easy to find, like your <strong>Desktop</strong> or <strong>Documents</strong> folder. Do not keep it inside the `.zip` file!</div></li>
+          <li><span class="dot-num">3</span><div class="action-body">Go to <strong>admob.google.com</strong> and sign up with your Google account (takes 3 minutes).</div></li>
+          <li><span class="dot-num">4</span><div class="action-body">Go to <strong>console.firebase.google.com</strong> and sign in with the same Google account (we will set it up in Step 5).</div></li>
         </ol>
-        <div class="pre-wrap">
-          <div class="pre-bar"><span>bash</span><button class="copy-btn">Copy</button></div>
-<pre>./gradlew testDebugUnitTest assembleDebug</pre>
-        </div>
+      </section>
+
+      <!-- STEP 2 -->
+      <section id="step2">
+        <span class="step-badge">Step 2 of 6 · ~10 minutes</span>
+        <h2>Open the App &amp; Run It on Your Own Phone</h2>
+        <p>Let's run the app right away so you can see it working with your own eyes!</p>
+        <ol class="action-list">
+          <li><span class="dot-num">1</span><div class="action-body">Open <strong>Android Studio</strong> → click <strong>Open</strong> → select the unzipped <strong><code>GlassVPN</code></strong> folder → click <strong>OK</strong>.</div></li>
+          <li><span class="dot-num">2</span><div class="action-body"><strong>Be patient!</strong> Look at the bottom bar of Android Studio. It will say <em>"Gradle Sync in progress..."</em>. The first time takes 3–8 minutes because it downloads helper files automatically. Wait until it shows a green checkmark.</div></li>
+          <li><span class="dot-num">3</span><div class="action-body">On your Android phone: open <strong>Settings → About Phone</strong> → tap <strong>Build Number</strong> 7 times to unlock Developer Options. Then go to <strong>Settings → Developer Options → turn ON USB Debugging</strong>.</div></li>
+          <li><span class="dot-num">4</span><div class="action-body">Connect your phone to your computer with a USB cable. Tap <strong>Allow</strong> on your phone popup.</div></li>
+          <li><span class="dot-num">5</span><div class="action-body">In Android Studio top bar, you will see your phone's name. Click the <strong>green Play button ▶</strong>. Within 1–2 minutes, <strong>GlassVPN will install and open on your phone!</strong></div></li>
+        </ol>
         <div class="callout ok">
-          <strong>No external app required:</strong> Out of the box, the app uses Google's official AdMob test IDs and connects to real VPN Gate servers directly using the embedded <code>:vpnLib</code> engine.
+          <strong>Don't worry about warnings!</strong> Yellow warning messages during build are completely normal. Only red errors matter — check the <a href="#faq" style="color:var(--accent-2);font-weight:600;">FAQ section</a> if you see one.
         </div>
       </section>
 
-      <section id="reskin">
-        <h2>5. Reskinning &amp; White-Label Customization</h2>
-        <h3>5.1 Change App Name &amp; Notification Text</h3>
-        <p>Edit <code>app/src/main/res/values/strings.xml</code>:</p>
-        <div class="pre-wrap">
-          <div class="pre-bar"><span>xml</span><button class="copy-btn">Copy</button></div>
-<pre>&lt;string name="app_name"&gt;YourVPN&lt;/string&gt;
-&lt;string name="notifcation_title"&gt;YourVPN · %s&lt;/string&gt;
-&lt;string name="notifcation_title_notconnect"&gt;YourVPN&lt;/string&gt;</pre>
-        </div>
-        <p>Also update the visible brand label <code>"GlassVPN"</code> in <code>HomeScreen.kt</code>, <code>SplashScreen.kt</code>, and <code>SettingsScreen.kt</code>.</p>
+      <!-- STEP 3 -->
+      <section id="step3">
+        <span class="step-badge">Step 3 of 6 · ~10 minutes</span>
+        <h2>Make the App Your Own Brand (Copy-Paste Only!)</h2>
+        <p>To find any file quickly inside Android Studio, press <strong>Double Shift</strong> (tap the <code>Shift</code> key twice fast) and type the file name.</p>
 
-        <h3>5.2 Change Package ID (<code>applicationId</code>)</h3>
-        <p>Before your first Play Store upload, open <code>app/build.gradle.kts</code> and change:</p>
+        <h3>3.1 Change Your App Name (What Users See)</h3>
+        <p>Open <code>app/src/main/res/values/strings.xml</code> and replace <code>GlassVPN</code> with your own name (example: <code>FastShield VPN</code>):</p>
         <div class="pre-wrap">
-          <div class="pre-bar"><span>kotlin</span><button class="copy-btn">Copy</button></div>
+          <div class="pre-bar"><span>Before → After · strings.xml</span><button class="copy-btn">Copy</button></div>
+<pre>&lt;string name="app_name"&gt;FastShield VPN&lt;/string&gt;
+&lt;string name="notifcation_title"&gt;FastShield VPN · %s&lt;/string&gt;
+&lt;string name="notifcation_title_notconnect"&gt;FastShield VPN&lt;/string&gt;</pre>
+        </div>
+        <p>Then press <strong>Ctrl + Shift + R</strong> (or <strong>Cmd + Shift + R</strong> on Mac) to open <em>Find &amp; Replace</em>. Search for <code>"GlassVPN"</code> (with quotes) inside the <code>app/src/main/java</code> folder and replace it with <code>"FastShield VPN"</code> in <code>HomeScreen.kt</code>, <code>SplashScreen.kt</code>, and <code>SettingsScreen.kt</code>.</p>
+
+        <h3>3.2 Change Your Unique App ID (Very Important!)</h3>
+        <p>Google Play gives every app in the world a unique ID (like a username). You <strong>must</strong> change it before uploading to Play Store — and you can never change it later!</p>
+        <p>Open <code>app/build.gradle.kts</code>, find <code>applicationId</code>, and change it:</p>
+        <div class="pre-wrap">
+          <div class="pre-bar"><span>app/build.gradle.kts</span><button class="copy-btn">Copy</button></div>
 <pre>defaultConfig {
-    applicationId = "com.yourcompany.yourvpn"
-    versionCode = 1
-    versionName = "1.0.0"
+    applicationId = "com.yourname.fastshieldvpn"   // lowercase letters &amp; dots only!
+    versionCode = 1                                 // raise by +1 for every update (2, 3, 4...)
+    versionName = "1.0.0"                           // version shown to users
 }</pre>
         </div>
-        <p>Note: Keeping <code>namespace = "com.glassvpn.ovpn"</code> does not affect your Play Store package ID. If you want to rename the Kotlin package too, use Android Studio's <em>Refactor → Rename</em> tool.</p>
+        <p>After changing this file, click <strong>Sync Now</strong> in the blue bar at the top of Android Studio.</p>
 
-        <h3>5.3 Replace Launcher Icon</h3>
-        <p>Right-click <code>app/src/main/res</code> → <strong>New → Image Asset</strong>, upload your 512×512 PNG icon, and replace the default adaptive launcher assets in <code>res/drawable/</code> and <code>res/mipmap-anydpi-v26/</code>.</p>
+        <h3>3.3 Change Your App Logo / Icon</h3>
+        <ol class="action-list">
+          <li><span class="dot-num">1</span><div class="action-body">Create a square logo image (<strong>512 × 512 pixels PNG</strong>) using Canva (free!).</div></li>
+          <li><span class="dot-num">2</span><div class="action-body">In Android Studio left panel, right-click the <code>app/src/main/res</code> folder → click <strong>New → Image Asset</strong>.</div></li>
+          <li><span class="dot-num">3</span><div class="action-body">Under <em>Source Asset → Path</em>, pick your PNG logo. Pick a matching background color on the <em>Background Layer</em> tab.</div></li>
+          <li><span class="dot-num">4</span><div class="action-body">Click <strong>Next → Finish</strong>. Your brand-new icon is automatically generated for all Android phones!</div></li>
+        </ol>
 
-        <h3>5.4 Customize Liquid Glass Colors</h3>
-        <p>Open <code>app/src/main/java/com/glassvpn/ovpn/ui/theme/GlassTheme.kt</code> and edit <code>DarkGlassPalette</code> and <code>LightGlassPalette</code> (background, glass tint, borders, aurora orb hues, and status colors).</p>
+        <h3>3.4 Change the Glass Colors (Optional)</h3>
+        <p>Open <code>GlassTheme.kt</code> (Double Shift → type <code>GlassTheme.kt</code>). You'll see simple color codes starting with <code>0xFF</code> (just replace the 6 letters/numbers after <code>0xFF</code> with any color hex code from Google Color Picker):</p>
+        <div class="swatch-grid">
+          <div class="swatch"><span class="swatch-dot" style="background:#070913;"></span><div><strong>Dark BG</strong><br><code>0xFF070913</code></div></div>
+          <div class="swatch"><span class="swatch-dot" style="background:#60A5FA;"></span><div><strong>Idle Blue</strong><br><code>0xFF60A5FA</code></div></div>
+          <div class="swatch"><span class="swatch-dot" style="background:#FBBF24;"></span><div><strong>Connecting</strong><br><code>0xFFFBBF24</code></div></div>
+          <div class="swatch"><span class="swatch-dot" style="background:#34D399;"></span><div><strong>Connected</strong><br><code>0xFF34D399</code></div></div>
+        </div>
 
-        <h3>5.5 Update Default Support Email &amp; Privacy URL</h3>
-        <ul>
-          <li>Edit default <code>PRIVACY_POLICY_URL</code> and <code>ADMIN_API_BASE_URL</code> in <code>app/build.gradle.kts</code> (or override in <code>local.properties</code>).</li>
-          <li>Replace the fallback email in <code>GlassVpnViewModel.kt</code> (<code>remoteSupportEmail</code>) and <code>MainActivity.kt</code> (<code>contactSupport</code>).</li>
-          <li>Update <code>docs/privacy-policy.html</code> with your brand name and email, then host it over HTTPS (GitHub Pages, Netlify, or your own domain).</li>
-        </ul>
+        <h3>3.5 Change Your Contact Email &amp; Privacy Link</h3>
+        <p>Replace the default support email in <code>GlassVpnViewModel.kt</code> (search <code>remoteSupportEmail</code>), <code>MainActivity.kt</code> (search <code>contactSupport</code>), and inside <code>docs/privacy-policy.html</code> (we'll put this online for free in Step 6!).</p>
       </section>
 
-      <section id="admob">
-        <h2>6. AdMob &amp; Google UMP Consent Setup</h2>
-        <p>By default, the app uses Google's official <strong>test ad unit IDs</strong> so you can safely test without risking your AdMob account. Never ship test IDs to production.</p>
-        <p>Add your real IDs in <code>local.properties</code> (do <strong>not</strong> commit this file to Git):</p>
+      <!-- STEP 4 -->
+      <section id="step4">
+        <span class="step-badge green">Step 4 of 6 · ~15 minutes · Earning System</span>
+        <h2>Connect Google AdMob &amp; Start Earning Money</h2>
+        <p>This app comes with <strong>3 built-in ways to earn money</strong> from Google AdMob (every ad impression and click adds money to your AdMob balance):</p>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Ad Type</th><th>Where Users See It</th><th>Why It Earns Well</th></tr>
+            <tr><td><strong>Banner Ad</strong></td><td>Small clean strip at bottom of Home &amp; Servers</td><td>Steady passive income on every screen open</td></tr>
+            <tr><td><strong>Interstitial Ad</strong></td><td>Full-screen ad shown right after disconnecting VPN</td><td>High payout per view, doesn't annoy while browsing</td></tr>
+            <tr><td><strong>Rewarded Video</strong></td><td>User taps <em>"Free +30 Min Boost"</em> voluntarily</td><td><strong>Highest payout!</strong> Users happily watch to hide banners</td></tr>
+          </table>
+        </div>
+
+        <ol class="action-list">
+          <li><span class="dot-num">1</span><div class="action-body">Log in to <strong>admob.google.com</strong> → click <strong>Apps → Add App</strong> → choose <strong>Android</strong> → select <em>"No, not listed on store yet"</em> (you link it to Play Store after publishing). Name your app and click <strong>Add</strong>.</div></li>
+          <li><span class="dot-num">2</span><div class="action-body">Copy your <strong>App ID</strong> (looks like <code>ca-app-pub-123456...~987654...</code> — notice the squiggly <code>~</code> symbol!).</div></li>
+          <li><span class="dot-num">3</span><div class="action-body">Click <strong>Ad Units → Add Ad Unit</strong> and create 3 units:
+            <ul>
+              <li>One <strong>Banner</strong> → copy its ID (has a <code>/</code> slash)</li>
+              <li>One <strong>Interstitial</strong> → copy its ID</li>
+              <li>One <strong>Rewarded</strong> → copy its ID</li>
+            </ul>
+          </div></li>
+          <li><span class="dot-num">4</span><div class="action-body">In Android Studio, open the file named <strong><code>local.properties</code></strong> (in the root <code>GlassVPN</code> folder — keep whatever <code>sdk.dir=...</code> line is already there!) and paste these lines at the bottom with <strong>your real IDs</strong>:</div></li>
+        </ol>
         <div class="pre-wrap">
-          <div class="pre-bar"><span>properties</span><button class="copy-btn">Copy</button></div>
+          <div class="pre-bar"><span>local.properties (DO NOT share this file publicly)</span><button class="copy-btn">Copy</button></div>
 <pre>ADMOB_APP_ID=ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY
 ADMOB_BANNER_ID=ca-app-pub-XXXXXXXXXXXXXXXX/1111111111
 ADMOB_INTERSTITIAL_ID=ca-app-pub-XXXXXXXXXXXXXXXX/2222222222
@@ -624,48 +784,40 @@ ADMOB_REWARDED_ID=ca-app-pub-XXXXXXXXXXXXXXXX/3333333333
 PRIVACY_POLICY_URL=https://yourdomain.com/privacy-policy.html
 ADMIN_API_BASE_URL=https://your-admin-panel-url.run.app</pre>
         </div>
-        <ul>
-          <li><strong>Dynamic Remote Overrides:</strong> Banner, Interstitial, and Rewarded unit IDs (plus ON/OFF toggles, cooldown seconds, and boost minutes) can also be changed live from the <strong>Admin Panel → Ads Control</strong> tab without issuing an app update. Note: <code>ADMOB_APP_ID</code> is read from <code>AndroidManifest.xml</code> at build time.</li>
-          <li><strong><code>app-ads.txt</code>:</strong> Edit <code>docs/app-ads.txt</code> with your AdMob publisher ID (<code>pub-XXXXXXXXXXXXXXXX</code>) and publish it at the root of your developer website listed on Google Play.</li>
-          <li><strong>GDPR / UMP Consent:</strong> <code>ConsentManager.kt</code> automatically runs before initializing Mobile Ads. Configure your consent message inside the AdMob console (<em>Privacy &amp; Messaging</em>).</li>
-        </ul>
+
+        <ol class="action-list">
+          <li><span class="dot-num">5</span><div class="action-body"><strong>Privacy Consent Popup (Required for Europe/UK):</strong> Inside AdMob, go to <strong>Privacy &amp; Messaging → GDPR → Create message</strong>, add your Privacy Policy URL, and click <strong>Publish</strong>. Your app already has the Google consent popup built in!</div></li>
+          <li><span class="dot-num">6</span><div class="action-body"><strong><code>app-ads.txt</code> (Prevents lost ad earnings):</strong> Open <code>docs/app-ads.txt</code>, replace <code>pub-XXXXXXXXXXXXXXXX</code> with your publisher ID (the number right after <code>ca-app-</code> in your AdMob ID).</div></li>
+        </ol>
+
+        <div class="callout danger">
+          <strong>CRITICAL RULE (Save Your AdMob Account!):</strong> NEVER click your own real ads while testing! Google bans accounts permanently for self-clicking. Use the default Google <strong>Test IDs</strong> while building, and only switch to your real IDs right before building your final Play Store upload.
+        </div>
       </section>
 
-      <section id="browser">
-        <h2>7. Private Browser Configuration</h2>
-        <p>The built-in <code>PrivateBrowserScreen.kt</code> configures WebView with strict privacy defaults:</p>
-        <ul>
-          <li><code>CookieManager.setAcceptCookie(false)</code> and third-party cookies blocked</li>
-          <li><code>cacheMode = WebSettings.LOAD_NO_CACHE</code>, <code>saveFormData = false</code></li>
-          <li><code>mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW</code></li>
-          <li><code>safeBrowsingEnabled = true</code></li>
-          <li>Default search engine: DuckDuckGo (<code>resolveTargetUrl</code> in <code>PrivateBrowserScreen.kt</code>)</li>
-          <li>1-tap <strong>Clear</strong> button wipes cookies, WebStorage, form data, cache, and history</li>
-        </ul>
-        <p>To customize the 4 quick-access tiles (DuckDuckGo, Check My IP, Wikipedia, Speed Test), edit <code>QUICK_SITES</code> in <code>PrivateBrowserScreen.kt</code>.</p>
-      </section>
+      <!-- STEP 5 -->
+      <section id="step5">
+        <span class="step-badge">Step 5 of 6 · ~20 minutes · Optional But Powerful</span>
+        <h2>Set Up Your Live Admin Panel (Change Everything Instantly!)</h2>
+        <p>With the Admin Panel, you can <strong>control your live app from any phone or laptop browser</strong> — turn ads ON/OFF, swap AdMob IDs, add new country servers, show an announcement banner, change your Privacy Policy link, or turn on Maintenance Mode — and your users' apps update in <strong>under 1 second</strong> without needing a Play Store update!</p>
 
-      <section id="admin">
-        <h2>8. Admin Panel Setup &amp; Deployment</h2>
-        <p>The <code>admin-panel/</code> folder contains a React + Vite frontend served by a Node.js Express backend (<code>server.js</code>) using <code>firebase-admin</code>. Firestore remains strictly locked to a single verified admin email — the Android app never accesses Firestore directly.</p>
-        <ol>
-          <li>Create a <strong>Firebase project</strong> (or reuse a Google Cloud project).</li>
-          <li>Enable <strong>Authentication → Google Sign-In</strong> and add your deployment domain (plus <code>localhost</code>) under <em>Authorized Domains</em>.</li>
-          <li>Create a <strong>Firestore database</strong> (named <code>glassvpn-admin-db</code> or update the database ID in <code>server.js</code> and <code>src/firebase.ts</code>).</li>
-          <li>Replace the admin email in <strong>3 places</strong>:
+        <ol class="action-list">
+          <li><span class="dot-num">1</span><div class="action-body">Go to <strong>console.firebase.google.com</strong> → click <strong>Create a project</strong> → name it (example: <code>myvpn-admin</code>) → click Continue until finished (free plan!).</div></li>
+          <li><span class="dot-num">2</span><div class="action-body">In the left menu, click <strong>Build → Authentication → Get started → Sign-in method → Google → Enable → Save</strong>.</div></li>
+          <li><span class="dot-num">3</span><div class="action-body">In the left menu, click <strong>Build → Firestore Database → Create database</strong> → name it <code>glassvpn-admin-db</code> → choose a region close to your users → create.</div></li>
+          <li><span class="dot-num">4</span><div class="action-body">Click the <strong>Rules</strong> tab in Firestore, paste everything inside <code>admin-panel/firestore.rules</code>, change <code>your-admin-email@gmail.com</code> to <strong>your own Google email</strong>, and click <strong>Publish</strong>.</div></li>
+          <li><span class="dot-num">5</span><div class="action-body">In the <code>admin-panel/</code> folder, replace the email in <strong>2 more files</strong>:
             <ul>
-              <li><code>admin-panel/server.js</code> (<code>ADMIN_EMAIL</code>)</li>
-              <li><code>admin-panel/src/firebase.ts</code> (<code>ADMIN_EMAIL</code>)</li>
-              <li><code>admin-panel/firestore.rules</code> (<code>isAdmin()</code>)</li>
+              <li><code>admin-panel/server.js</code> → line with <code>ADMIN_EMAIL</code></li>
+              <li><code>admin-panel/src/firebase.ts</code> → line with <code>ADMIN_EMAIL</code></li>
             </ul>
-          </li>
-          <li>Deploy <code>admin-panel/firestore.rules</code> to your Firestore database.</li>
-          <li>Place your Firebase Web App config in <code>admin-panel/firebase-applet-config.json</code> (<strong>never commit secrets to public Git</strong>):</li>
+          </div></li>
+          <li><span class="dot-num">6</span><div class="action-body">In Firebase, click the <strong>Gear icon ⚙ → Project settings → Your apps → Web (&lt;/&gt;)</strong> → register a web app → copy the config numbers into a new file named <code>admin-panel/firebase-applet-config.json</code>:</div></li>
         </ol>
         <div class="pre-wrap">
-          <div class="pre-bar"><span>json</span><button class="copy-btn">Copy</button></div>
+          <div class="pre-bar"><span>admin-panel/firebase-applet-config.json</span><button class="copy-btn">Copy</button></div>
 <pre>{
-  "apiKey": "YOUR_WEB_API_KEY",
+  "apiKey": "PASTE_YOUR_API_KEY",
   "authDomain": "YOUR_PROJECT.firebaseapp.com",
   "projectId": "YOUR_PROJECT_ID",
   "storageBucket": "YOUR_PROJECT.appspot.com",
@@ -674,112 +826,182 @@ ADMIN_API_BASE_URL=https://your-admin-panel-url.run.app</pre>
   "firestoreDatabaseId": "glassvpn-admin-db"
 }</pre>
         </div>
-        <h3>Build &amp; Run Locally / Deploy</h3>
+        <ol class="action-list">
+          <li><span class="dot-num">7</span><div class="action-body"><strong>Put it online free:</strong> Install <strong>Node.js 22</strong> from <code>nodejs.org</code>. Run the commands below to test locally, or deploy the <code>admin-panel/</code> folder on <strong>Google Cloud Run</strong> (free tier) / Render / Railway:</div></li>
+        </ol>
         <div class="pre-wrap">
-          <div class="pre-bar"><span>bash</span><button class="copy-btn">Copy</button></div>
+          <div class="pre-bar"><span>Terminal inside admin-panel/ folder</span><button class="copy-btn">Copy</button></div>
 <pre>cd admin-panel
 npm install
 npm run build
 npm start</pre>
         </div>
-        <p>On Google Cloud Run, deploy with Node.js 22 and ensure the service account has Firestore access. Once deployed, copy your service URL into <code>ADMIN_API_BASE_URL</code> in <code>local.properties</code>.</p>
-      </section>
-
-      <section id="api">
-        <h2>9. Real-Time API &amp; SSE Endpoints</h2>
-        <div class="table-wrap">
-          <table>
-            <tr><th>Method &amp; Path</th><th>Auth</th><th>Description</th></tr>
-            <tr><td><code>GET /api/public/config</code></td><td>Public</td><td>Returns Ad toggles, AdMob IDs, boost duration, cooldown, Privacy URL, support email, notice, maintenance mode &amp; min version code.</td></tr>
-            <tr><td><code>GET /api/public/servers</code></td><td>Public</td><td>Returns enabled published servers from Firestore (<code>vpn_servers</code>).</td></tr>
-            <tr><td><code>GET /api/public/stream</code></td><td>Public</td><td>Server-Sent Events stream backed by shared Firestore <code>onSnapshot</code> listeners. Emits <code>config</code> and <code>servers</code> events in real time (&lt; 1s).</td></tr>
-            <tr><td><code>GET /api/admin/vpngate</code></td><td>Admin Bearer Token</td><td>Proxies &amp; merges live VPN Gate primary + mirror feeds with round-robin country balancing (max 100 servers).</td></tr>
-            <tr><td><code>GET /api/health</code></td><td>Public</td><td>Returns <code>{"ok": true}</code> for uptime checks.</td></tr>
-          </table>
+        <p>Once online, add your live website domain under Firebase → <strong>Authentication → Settings → Authorized domains</strong>, and paste the live URL into <code>ADMIN_API_BASE_URL</code> in <code>local.properties</code>.</p>
+        <div class="callout ok">
+          <strong>Even without an Admin Panel:</strong> Your Android app still works 100% on its own with preloaded multi-country servers, live VPN Gate auto-sync, Private Browser, and AdMob ads!
         </div>
       </section>
 
-      <section id="publish">
-        <h2>10. Release Build &amp; Google Play Store Submission</h2>
-        <h3>10.1 Upgrade to Target API 36 (for Play Store)</h3>
-        <p>Open the project in the latest Android Studio, upgrade Gradle Wrapper to <code>8.11.1+</code> and AGP to <code>8.9.1+</code>, then set <code>compileSdk = 36</code> and <code>targetSdk = 36</code> in <code>app/build.gradle.kts</code> (and <code>compileSdk 36</code> in <code>vpnLib/build.gradle</code>).</p>
+      <!-- STEP 6 -->
+      <section id="step6">
+        <span class="step-badge gold">Step 6 of 6 · ~25 minutes · Go Live!</span>
+        <h2>Upload to Google Play Store &amp; Publish</h2>
 
-        <h3>10.2 Generate a Signed App Bundle (<code>.aab</code>)</h3>
-        <p>Create an upload keystore (keep it backed up permanently and <strong>never commit it to Git</strong>). Either use Android Studio's <strong>Build → Generate Signed App Bundle / APK</strong> wizard, or add to <code>local.properties</code>:</p>
-        <div class="pre-wrap">
-          <div class="pre-bar"><span>properties</span><button class="copy-btn">Copy</button></div>
-<pre>RELEASE_STORE_FILE=/absolute/path/to/upload.jks
-RELEASE_STORE_PASSWORD=YOUR_STORE_PASSWORD
-RELEASE_KEY_ALIAS=YOUR_KEY_ALIAS
-RELEASE_KEY_PASSWORD=YOUR_KEY_PASSWORD</pre>
-        </div>
-        <div class="pre-wrap">
-          <div class="pre-bar"><span>bash</span><button class="copy-btn">Copy</button></div>
-<pre>./gradlew bundleRelease</pre>
+        <h3>6.1 Host Your Free Privacy Policy (5 Minutes)</h3>
+        <p>Google Play requires a working <code>https://</code> Privacy Policy link:</p>
+        <ol class="action-list">
+          <li><span class="dot-num">1</span><div class="action-body">Open <code>docs/privacy-policy.html</code> in Notepad or Android Studio. Replace <code>GlassVPN</code>, <code>com.glassvpn.app</code>, and the contact email with your own brand details.</div></li>
+          <li><span class="dot-num">2</span><div class="action-body">Upload the <code>docs/</code> folder (containing <code>privacy-policy.html</code> and <code>app-ads.txt</code>) to <strong>Netlify Drop</strong> (free, drag-and-drop at <code>app.netlify.com/drop</code>) OR <strong>GitHub Pages</strong> (free!).</div></li>
+          <li><span class="dot-num">3</span><div class="action-body">Copy your live link (example: <code>https://yourapp.netlify.app/privacy-policy.html</code>) and paste it into <code>local.properties</code> + your Admin Panel!</div></li>
+        </ol>
+
+        <h3>6.2 Update Target API to 36 (Play Store Requirement)</h3>
+        <p>Google Play requires the latest Android API level (<strong>API 36</strong>). In Android Studio:</p>
+        <ol class="action-list">
+          <li><span class="dot-num">1</span><div class="action-body">Click <strong>Tools → AGP Upgrade Assistant</strong> → let Android Studio update Gradle/AGP smoothly.</div></li>
+          <li><span class="dot-num">2</span><div class="action-body">Open <code>app/build.gradle.kts</code> and change <code>compileSdk = 35</code> → <code>36</code> and <code>targetSdk = 35</code> → <code>36</code>. Also change <code>compileSdk 35</code> → <code>36</code> in <code>vpnLib/build.gradle</code>. Click <strong>Sync Now</strong>.</div></li>
+        </ol>
+        <div class="callout ok">
+          <strong>Already 16 KB Ready!</strong> All 64-bit native VPN binaries (<code>arm64-v8a</code> and <code>x86_64</code>) inside <code>:vpnLib</code> are already verified 16 KB page-size aligned for modern Android 15/16+ phones.
         </div>
 
-        <h3>10.3 Play Console Pre-Launch Checklist</h3>
+        <h3>6.3 Create Your Signed Upload File (<code>.aab</code>)</h3>
+        <ol class="action-list">
+          <li><span class="dot-num">1</span><div class="action-body">In Android Studio top menu, click <strong>Build → Generate Signed App Bundle / APK...</strong></div></li>
+          <li><span class="dot-num">2</span><div class="action-body">Select <strong>Android App Bundle</strong> → click <strong>Next</strong>.</div></li>
+          <li><span class="dot-num">3</span><div class="action-body">Click <strong>Create new...</strong> to make your private Keystore (`.jks` file). Choose a folder, invent a strong password, fill your name/country, and click <strong>OK</strong>.</div></li>
+          <li><span class="dot-num">4</span><div class="action-body">Click <strong>Next → select "release" → Create</strong>. After ~2–3 minutes, Android Studio will give you a <code>.aab</code> file (usually inside <code>app/release/app-release.aab</code>).</div></li>
+        </ol>
+        <div class="callout danger">
+          <strong>BACK UP YOUR `.jks` KEYSTORE &amp; PASSWORD!</strong> Save a copy in Google Drive or a USB drive right now. If you ever lose your keystore file or password, Google Play will NEVER let you update that app again. Never upload it to public GitHub!
+        </div>
+
+        <h3>6.4 Submit on Google Play Console</h3>
+        <ol class="action-list">
+          <li><span class="dot-num">1</span><div class="action-body">Open <strong>play.google.com/console</strong> → click <strong>Create app</strong> → type your app name, choose <strong>App</strong> &amp; <strong>Free</strong>.</div></li>
+          <li><span class="dot-num">2</span><div class="action-body">Open the included <strong><code>PLAY_STORE_KIT.md</code></strong> file — copy and paste the ready-made answers for:
+            <ul>
+              <li>App Name, Short Description &amp; Full Description</li>
+              <li><strong>Data Safety</strong> form (AdMob disclosures)</li>
+              <li><strong>VPNService Declaration</strong> form (explains your VPN protects users safely)</li>
+            </ul>
+          </div></li>
+          <li><span class="dot-num">3</span><div class="action-body">Upload your 512×512 icon, 1024×500 feature banner (free Canva template!), and 4–6 clean phone screenshots (Dark &amp; Light Home, Servers, Private Browser, Settings).</div></li>
+          <li><span class="dot-num">4</span><div class="action-body">Go to <strong>Testing → Closed testing</strong> (required for new personal accounts: invite <strong>12 friends/testers to keep it installed for 14 days</strong>), then upload <code>app-release.aab</code> and submit!</div></li>
+        </ol>
+      </section>
+
+      <!-- EARNING MONEY TIPS -->
+      <section id="money">
+        <span class="step-badge green">Bonus · Growing Your Income</span>
+        <h2>How Real VPN Apps Make Money</h2>
         <ul>
-          <li>Fill out the <strong>VPNService Declaration</strong> &amp; <strong>Data Safety</strong> form (copy-paste answers provided in <code>PLAY_STORE_KIT.md</code>).</li>
-          <li>Host <code>docs/privacy-policy.html</code> on HTTPS and add the URL to both Play Console and Admin Panel.</li>
-          <li>Ensure 2–3 fast, tested servers are active in the Admin Panel during Play review.</li>
-          <li>Keep <strong>Maintenance Mode OFF</strong> before submitting for review.</li>
-          <li>For new personal Play Console accounts, complete the mandatory 12 testers × 14 days closed testing requirement before Production rollout.</li>
-          <li>64-bit 16 KB page-size alignment is already verified for <code>arm64-v8a</code> and <code>x86_64</code> native binaries in <code>:vpnLib</code>.</li>
+          <li><strong>Start With Quality Free Experience:</strong> Keep <strong>2–3 fast, working servers</strong> published in your Admin Panel during Play review and after launch — fast connections lead to 5-star reviews!</li>
+          <li><strong>AdMob Balance Without Spamming:</strong> Keep the Interstitial cooldown at <strong>60–120 seconds</strong> so users don't uninstall. The <strong>+30 min Ad-Free Boost (Rewarded Video)</strong> pays the most per view!</li>
+          <li><strong>Play Store SEO (Free Downloads):</strong> Use clear searchable words in your title &amp; description (e.g., <em>"Fast Private VPN"</em>, <em>"Secure Wi-Fi Proxy"</em>, <em>"Private Browser"</em>) without making fake claims like "100% Anonymous forever".</li>
+          <li><strong>Check Earnings Weekly:</strong> Inside <strong>AdMob → Reports</strong>, watch which countries give the highest <em>eCPM</em> (earnings per 1,000 ad views). US, UK, Canada, Germany, and Japan usually pay much higher than average!</li>
+          <li><strong>Important First-Payout Step:</strong> Once your AdMob balance reaches ~$10, Google mails a PIN to verify your address, then pays straight into your bank account once you pass $100.</li>
         </ul>
       </section>
 
-      <section id="troubleshooting">
-        <h2>11. Troubleshooting &amp; FAQ</h2>
+      <!-- FINAL CHECKLIST -->
+      <section id="checklist">
+        <h2>Interactive Final Go-Live Checklist</h2>
+        <p>Tap each item as you complete it (saved automatically in your browser!):</p>
+        <ul class="checklist" id="goLiveChecklist">
+          <li><label><input type="checkbox" data-k="c1" /> App name, logo icon &amp; unique <code>applicationId</code> changed</label></li>
+          <li><label><input type="checkbox" data-k="c2" /> Tested real VPN connection &amp; Private Browser on an Android phone</label></li>
+          <li><label><input type="checkbox" data-k="c3" /> Real AdMob App ID + 3 real Ad Unit IDs pasted into <code>local.properties</code></label></li>
+          <li><label><input type="checkbox" data-k="c4" /> Live HTTPS Privacy Policy URL &amp; <code>app-ads.txt</code> published</label></li>
+          <li><label><input type="checkbox" data-k="c5" /> Admin Panel Maintenance Mode is turned <strong>OFF</strong></label></li>
+          <li><label><input type="checkbox" data-k="c6" /> 2–3 fast, tested servers active in Admin Panel</label></li>
+          <li><label><input type="checkbox" data-k="c7" /> Upgraded to Target API 36 &amp; generated signed <code>.aab</code></label></li>
+          <li><label><input type="checkbox" data-k="c8" /> Backed up <code>.jks</code> keystore file &amp; password safely</label></li>
+        </ul>
+      </section>
+
+      <!-- GLOSSARY -->
+      <section id="glossary">
+        <h2>Simple Word Dictionary (No Tech Jargon!)</h2>
         <div class="table-wrap">
           <table>
-            <tr><th>Issue</th><th>Fix</th></tr>
-            <tr><td>App shows "Under Maintenance"</td><td>Open Admin Panel → App Settings, turn <strong>Maintenance Mode OFF</strong>, and click Save. The app updates immediately via SSE.</td></tr>
-            <tr><td>A specific VPN Gate server fails to connect</td><td>Public volunteer relays can go offline or reach capacity. Tap <strong>Fastest Server</strong> or pick another country/server and retry.</td></tr>
-            <tr><td>Google Sign-In blocked in Admin Panel</td><td>Verify your domain is listed under Firebase Console → Authentication → Settings → Authorized Domains, and allow ~60s for propagation.</td></tr>
-            <tr><td>Gradle build fails about Gradle/AGP version</td><td>Use JDK 17. Current repo pins AGP 8.6.1 (requires Gradle 8.8+). Upgrading AGP requires matching Gradle version in Android Studio.</td></tr>
-            <tr><td>No ads appear on device</td><td>Confirm <strong>All Ads</strong> is ON in Admin Panel, Ad-Free Boost is not active, and UMP consent succeeded. Live AdMob units may take hours/days to fill after creation.</td></tr>
+            <tr><th>Word</th><th>What It Means Simply</th></tr>
+            <tr><td><strong>APK</strong></td><td>A file you install directly on your own Android phone to test the app.</td></tr>
+            <tr><td><strong>AAB</strong></td><td>The special app bundle file you upload to the Google Play Store (Play Store automatically optimizes it for every phone).</td></tr>
+            <tr><td><strong>Package ID / <code>applicationId</code></strong></td><td>Your app's unique permanent address on Google Play, like <code>com.yourname.myvpn</code>.</td></tr>
+            <tr><td><strong>Keystore (<code>.jks</code>)</strong></td><td>Your digital signature proving you own the app so only you can release updates.</td></tr>
+            <tr><td><strong>Ad Unit ID</strong></td><td>A code from Google AdMob that connects each ad spot in your app to your bank earnings.</td></tr>
+            <tr><td><strong>Gradle Sync</strong></td><td>Android Studio downloading and connecting all puzzle pieces of your app together.</td></tr>
+            <tr><td><strong>SSE / Live Sync</strong></td><td>The instant link that pushes your Admin Panel changes straight into users' apps in &lt;1 second.</td></tr>
+            <tr><td><strong>GPLv3</strong></td><td>An open-source license that lets you sell/use the VPN engine legally as long as you keep its license notice and source accessible.</td></tr>
           </table>
         </div>
       </section>
 
+      <!-- FAQ -->
+      <section id="faq">
+        <h2>Common Problems &amp; Quick Fixes</h2>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Problem</th><th>Simple Fix</th></tr>
+            <tr><td>App opens and says <strong>"Under Maintenance"</strong></td><td>Open your Admin Panel → <em>App Settings</em> → turn <strong>Maintenance Mode OFF</strong> → click <strong>Save</strong>. The screen disappears instantly!</td></tr>
+            <tr><td>One server won't connect</td><td>Public free servers sometimes get busy or offline. Tap <strong>Fastest Server</strong> or pick another country from the Servers tab.</td></tr>
+            <tr><td>Ads are not showing yet</td><td>Make sure <em>All Ads</em> is ON in Admin Panel, Boost isn't active, and wait 24–48 hours for brand-new AdMob accounts to start serving ads.</td></tr>
+            <tr><td>Android Studio shows "JDK / Gradle version error"</td><td>Use the bundled Java 17 (<em>Settings → Build → Gradle → Gradle JDK → jbr-17</em>) and wait for sync with internet connected.</td></tr>
+            <tr><td>Google Sign-In won't open in Admin Panel</td><td>In Firebase → <em>Authentication → Settings → Authorized Domains</em>, make sure your exact website domain is listed. Wait 60 seconds and try again.</td></tr>
+            <tr><td>"Install Failed" on phone when updating</td><td>If you changed <code>applicationId</code>, uninstall the older version from your phone first, then click Play ▶ again.</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- FILE MAP -->
+      <section id="files">
+        <h2>Quick File Map (Only the Files You Ever Touch)</h2>
+        <div class="table-wrap">
+          <table>
+            <tr><th>If You Want To Change...</th><th>Open This File</th></tr>
+            <tr><td>App name &amp; notification name</td><td><code>app/src/main/res/values/strings.xml</code></td></tr>
+            <tr><td>Unique Play Store ID &amp; version</td><td><code>app/build.gradle.kts</code></td></tr>
+            <tr><td>Real AdMob IDs &amp; Admin URL</td><td><code>local.properties</code></td></tr>
+            <tr><td>Dark / Light Glass colors</td><td><code>app/src/main/java/com/glassvpn/ovpn/ui/theme/GlassTheme.kt</code></td></tr>
+            <tr><td>Private Browser quick sites</td><td><code>app/src/main/java/com/glassvpn/ovpn/ui/screens/PrivateBrowserScreen.kt</code></td></tr>
+            <tr><td>Privacy Policy &amp; <code>app-ads.txt</code></td><td><code>docs/privacy-policy.html</code> &amp; <code>docs/app-ads.txt</code></td></tr>
+            <tr><td>Play Console copy-paste answers</td><td><code>PLAY_STORE_KIT.md</code></td></tr>
+            <tr><td>Admin Panel email lock</td><td><code>admin-panel/server.js</code>, <code>src/firebase.ts</code>, <code>firestore.rules</code></td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- LICENSE -->
       <section id="license">
-        <h2>12. Open-Source Notices &amp; GPLv3 Compliance</h2>
+        <h2>Open-Source License Notice (GPLv3)</h2>
         <div class="callout warn">
-          <strong>Important GPLv3 Notice:</strong> The embedded <code>:vpnLib</code> module is derived from <code>ics-openvpn</code> v0.7.69 (via <code>hoang-rio/vpnLib</code>) and is distributed under the <strong>GNU General Public License v3 (GPLv3)</strong>. Keep <code>vpnLib/LICENSE</code> and <code>vpnLib/doc/ICS-OPENVPN-LICENSE.txt</code> intact in all source distributions, and provide corresponding source access to anyone receiving your compiled app as required by GPLv3.
+          <strong>Easy Legal Summary:</strong> The built-in VPN engine (<code>vpnLib/</code>, derived from <code>ics-openvpn</code> v0.7.69) is under the <strong>GNU General Public License v3 (GPLv3)</strong>. You <strong>can legally publish, monetize with ads, and sell</strong> apps built with it! Just keep the <code>vpnLib/LICENSE</code> and <code>vpnLib/doc/ICS-OPENVPN-LICENSE.txt</code> files intact and provide source code access when distributing compiled builds, as required by GPLv3.
         </div>
-        <ul>
-          <li>If reselling on marketplaces (CodeCanyon, Codester, SellMyApp, etc.), clearly disclose in your listing that the embedded VPN engine uses a GPLv3 open-source module.</li>
-          <li>Your custom app UI, Liquid Glass design system, Private Browser wrapper, AdMob integration, and Admin Panel code are yours to customize and rebrand.</li>
-        </ul>
       </section>
 
       <footer>
-        GlassVPN v1.2.4 Developer Documentation · Built with Kotlin, Jetpack Compose, :vpnLib (GPLv3), React, Express &amp; Firebase.
+        GlassVPN v1.2.4 · Complete Beginner Guide · Built with Kotlin, Jetpack Compose, :vpnLib (GPLv3), React &amp; Firebase.
       </footer>
     </main>
   </div>
 
   <script>
     const sidebar = document.getElementById('sidebar');
-    const backdrop = document.getElementById('drawerBackdrop');
     const menuToggle = document.getElementById('menuToggle');
-    const drawerClose = document.getElementById('drawerClose');
     const themeToggle = document.getElementById('themeToggle');
     const themeToggleMobile = document.getElementById('themeToggleMobile');
 
-    function setDrawer(open) {
+    function setMenu(open) {
       sidebar.classList.toggle('open', open);
       menuToggle.textContent = open ? '✕' : '☰';
       menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     }
-
-    menuToggle.addEventListener('click', () => setDrawer(!sidebar.classList.contains('open')));
-    drawerClose.addEventListener('click', () => setDrawer(false));
+    menuToggle.addEventListener('click', () => setMenu(!sidebar.classList.contains('open')));
 
     document.querySelectorAll('#tocNav a').forEach((link) => {
       link.addEventListener('click', () => {
-        if (window.innerWidth <= 900) setDrawer(false);
+        if (window.innerWidth <= 900) setMenu(false);
       });
     });
 
@@ -790,7 +1012,18 @@ RELEASE_KEY_PASSWORD=YOUR_KEY_PASSWORD</pre>
     themeToggle.addEventListener('click', toggleTheme);
     themeToggleMobile.addEventListener('click', toggleTheme);
 
-    // Highlight active section while scrolling
+    // Save checklist ticks locally in browser
+    document.querySelectorAll('#goLiveChecklist input[type="checkbox"]').forEach((box) => {
+      const key = 'glassvpn_doc_' + box.dataset.k;
+      try {
+        if (localStorage.getItem(key) === '1') box.checked = true;
+        box.addEventListener('change', () => {
+          localStorage.setItem(key, box.checked ? '1' : '0');
+        });
+      } catch {}
+    });
+
+    // Active section highlight
     const navLinks = Array.from(document.querySelectorAll('#tocNav a'));
     const sections = navLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
     if ('IntersectionObserver' in window) {
@@ -800,10 +1033,11 @@ RELEASE_KEY_PASSWORD=YOUR_KEY_PASSWORD</pre>
             navLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id));
           }
         });
-      }, { rootMargin: '-20% 0px -70% 0px' });
+      }, { rootMargin: '-18% 0px -72% 0px' });
       sections.forEach((s) => observer.observe(s));
     }
 
+    // Copy buttons
     document.querySelectorAll('.copy-btn').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const code = btn.closest('.pre-wrap')?.querySelector('pre')?.innerText || '';
